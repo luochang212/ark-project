@@ -1,4 +1,5 @@
 export type Plan = {
+  fresh?: boolean;
   days: number;
   people: number;
   scene: "cold" | "heat" | "plague" | "war";

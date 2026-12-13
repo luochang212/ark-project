@@ -1,3 +1,5 @@
+import { HomePage } from "./HomePage";
+import { useRoute, useOffline } from "./useWeb";
 import { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -5,6 +7,7 @@ import {
   ChartNoAxesColumn,
   BookOpen,
   Printer,
+  Ellipsis,
   Download,
   Snowflake,
   Sun,
@@ -24,6 +27,7 @@ import {
   Bath,
   Backpack,
   Headphones,
+  House,
   ChevronRight,
   X,
   HardDrive,
@@ -31,16 +35,7 @@ import {
   ArrowRight,
   ChevronDown,
 } from "lucide-react";
-import {
-  catalog,
-  scenes,
-  names,
-  levels,
-  defaults,
-  amount,
-  nutrition,
-  groups,
-} from "./planner";
+import { catalog, scenes, names, levels, defaults, amount, nutrition, groups } from "./planner";
 import type { Plan, Item } from "./model";
 import { foodNotes, foodSources } from "./food";
 import { gearNotes, gearSources } from "./gear";
@@ -52,20 +47,11 @@ import "./style.css";
 
 const images = [cold, heat, plague, war],
   symbols = [Snowflake, Sun, Biohazard, ShieldAlert],
-  icons = [
-    LayoutGrid,
-    Wheat,
-    Droplets,
-    BriefcaseMedical,
-    Bath,
-    Backpack,
-    Headphones,
-  ];
-const tabs = ["采购清单", "营养分析", "生存指南"],
-  nav = [ClipboardList, ChartNoAxesColumn, BookOpen];
+  icons = [LayoutGrid, Wheat, Droplets, BriefcaseMedical, Bath, Backpack, Headphones, House];
+const tabs = ["采购清单", "营养分析", "生存指南", "居家盘点"],
+  nav = [ClipboardList, ChartNoAxesColumn, BookOpen, House];
 const picture = images.map(
-  (svg) =>
-    'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")',
+  (svg) => 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")',
 );
 const key = "ark-v1";
 function read() {
@@ -91,11 +77,7 @@ function Counter({
 }) {
   return (
     <div className="counter">
-      <button
-        aria-label={"减少" + label}
-        disabled={value <= min}
-        onClick={() => on(value - 1)}
-      >
+      <button aria-label={"减少" + label} disabled={value <= min} onClick={() => on(value - 1)}>
         <Minus />
       </button>
       <input
@@ -109,30 +91,25 @@ function Counter({
           if (e.key === "Enter") e.currentTarget.blur();
         }}
         onBlur={(e) => {
-          const v = Math.max(
-            min,
-            Math.min(max, Math.round(+e.target.value || min)),
-          );
+          const v = Math.max(min, Math.min(max, Math.round(+e.target.value || min)));
           e.target.value = String(v);
           on(v);
         }}
       />
-      <button
-        aria-label={"增加" + label}
-        disabled={value >= max}
-        onClick={() => on(value + 1)}
-      >
+      <button aria-label={"增加" + label} disabled={value >= max} onClick={() => on(value + 1)}>
         <Plus />
       </button>
     </div>
   );
 }
+const group = (i: Item, c: number) => !c || groups[c].includes(i.cat);
 function App() {
   const [p, set] = useState<Plan>(
     saved.p ?? { scene: "cold", level: 1, people: 1, days: 184, kcal: 2500 },
   );
   const [stock, save] = useState<Record<string, number>>(saved.stock || {});
-  const [tab, go] = useState(0),
+  const status = useOffline();
+  const [tab, go] = useRoute(),
     [cat, choose] = useState(0),
     [q, search] = useState(""),
     [filter, filterBy] = useState(0),
@@ -156,7 +133,7 @@ function App() {
   const active = catalog.filter(need),
     done = active.filter((i) => !missing(i)).length,
     percent = Math.round((done / active.length) * 100);
-  const group = (i: Item, c: number) => !c || groups[c].includes(i.cat);
+
   const rows = (q.trim() ? catalog : active).filter(
     (i) =>
       group(i, cat) &&
@@ -204,11 +181,7 @@ function App() {
         [
           "\ufeff" +
             lines
-              .map((r) =>
-                r
-                  .map((x) => '"' + String(x).replaceAll('"', '""') + '"')
-                  .join(","),
-              )
+              .map((r) => r.map((x) => '"' + String(x).replaceAll('"', '""') + '"').join(","))
               .join("\r\n"),
         ],
         { type: "text/csv;charset=utf-8" },
@@ -225,10 +198,7 @@ function App() {
           <strong>
             <svg width="36" height="36" viewBox="0 0 40 40">
               <rect width="40" height="40" rx="11" fill="#17614e" />
-              <path
-                d="M5 29 17 9l4 7-3 5-1-3-6 11zm10 0L26 11l10 18h-6l-4-8-5 8z"
-                fill="white"
-              />
+              <path d="M5 29 17 9l4 7-3 5-1-3-6 11zm10 0L26 11l10 18h-6l-4-8-5 8z" fill="white" />
             </svg>
             方舟储备
           </strong>
@@ -238,6 +208,7 @@ function App() {
               return (
                 <button
                   key={t}
+                  aria-current={j === tab ? "page" : undefined}
                   className={j === tab ? "sel" : ""}
                   onClick={() => go(j)}
                 >
@@ -249,23 +220,51 @@ function App() {
           </nav>
           <small>
             <HardDrive />
-            {error ? "保存失败，请导出" : "本地自动保存"}
+            {error ? "保存失败，请导出" : status}
           </small>
         </div>
       </header>
       <main className="wrap">
         <div className="heading">
-          <h1>{["物资采购清单", "营养分析", "生存指南"][tab]}</h1>
-          <div>
-            <button className="btn print" onClick={() => window.print()}>
-              <Printer />
-              打印
-            </button>
-            <button className="btn primary" onClick={download}>
-              <Download />
-              导出清单
-            </button>
-          </div>
+          <h1>{["物资采购清单", "营养分析", "生存指南", "居家盘点"][tab]}</h1>
+          {tab === 0 && (
+            <details
+              className="more"
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.currentTarget.open = false;
+                  e.currentTarget.querySelector("summary")?.focus();
+                }
+              }}
+            >
+              <summary aria-label="更多清单操作" title="更多清单操作">
+                <Ellipsis />
+              </summary>
+              <div>
+                <button
+                  onClick={(e) => {
+                    download();
+                    e.currentTarget.closest("details")!.open = false;
+                  }}
+                >
+                  <Download />
+                  导出 CSV
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.currentTarget.closest("details")!.open = false;
+                    window.print();
+                  }}
+                >
+                  <Printer />
+                  打印清单
+                </button>
+              </div>
+            </details>
+          )}
         </div>
         <div className="scenes">
           {scenes.map((scene, j) => {
@@ -339,6 +338,10 @@ function App() {
                       key={g}
                       className={cat === j ? "current" : ""}
                       onClick={() => {
+                        const top = document
+                          .querySelector(".workspace")!
+                          .getBoundingClientRect().top;
+                        if (top < 0) window.scrollBy(0, top - 12);
                         choose(j);
                         search("");
                       }}
@@ -405,20 +408,13 @@ function App() {
                 <span>优先级</span>
               </div>
               {rows.map((i) => (
-                <div
-                  className={
-                    "row line " + (!missing(i) && need(i) ? "done" : "")
-                  }
-                  key={i.id}
-                >
+                <div className={"row line " + (!missing(i) && need(i) ? "done" : "")} key={i.id}>
                   <input
                     type="checkbox"
                     aria-label={i.name + "备齐"}
                     disabled={!need(i)}
                     checked={!!need(i) && !missing(i)}
-                    onChange={(e) =>
-                      save({ ...stock, [i.id]: e.target.checked ? need(i) : 0 })
-                    }
+                    onChange={(e) => save({ ...stock, [i.id]: e.target.checked ? need(i) : 0 })}
                   />
                   <button onClick={() => show(i)}>
                     <span>
@@ -471,30 +467,28 @@ function App() {
               />
             </label>
             <p>
-              应急人口规划起点为 2,100 千卡。按每低于 20°C 五度增加 100
-              千卡估算，极寒示例按暴露环境 0°C 加
+              应急人口规划起点为 2,100 千卡。按每低于 20°C 五度增加 100 千卡估算，极寒示例按暴露环境
+              0°C 加
               400。切换情境会恢复默认值。请按实际保暖、体型和劳动量修订，儿童、孕哺期和疾病人群需另行评估。
             </p>
             <div className="stats">
-              {["能量", "蛋白质", "脂肪", "碳水化合物", "膳食纤维"].map(
-                (x, j) => (
-                  <div key={x}>
-                    {x}
-                    <h2>
-                      {Math.round(n[j])} {j ? "g" : "kcal"}
-                    </h2>
-                    {
-                      [
-                        "目标 " + p.kcal,
-                        "供能 " + Math.round((n[1] * 400) / n[0]) + "%",
-                        "供能 " + Math.round((n[2] * 900) / n[0]) + "%",
-                        "供能 " + Math.round((n[3] * 400) / n[0]) + "%",
-                        "参考 ≥25 g",
-                      ][j]
-                    }
-                  </div>
-                ),
-              )}
+              {["能量", "蛋白质", "脂肪", "碳水化合物", "膳食纤维"].map((x, j) => (
+                <div key={x}>
+                  {x}
+                  <h2>
+                    {Math.round(n[j])} {j ? "g" : "kcal"}
+                  </h2>
+                  {
+                    [
+                      "目标 " + p.kcal,
+                      "供能 " + Math.round((n[1] * 400) / n[0]) + "%",
+                      "供能 " + Math.round((n[2] * 900) / n[0]) + "%",
+                      "供能 " + Math.round((n[3] * 400) / n[0]) + "%",
+                      "参考 ≥25 g",
+                    ][j]
+                  }
+                </div>
+              ))}
             </div>
             <p>
               全期目标 {(p.kcal * p.days * p.people).toLocaleString()}{" "}
@@ -511,13 +505,22 @@ function App() {
                 <button className="detail" key={i.id} onClick={() => show(i)}>
                   {i.name}（{i.spec}）
                   <span>
-                    {+((i.qty(p) * i.grams!) / p.days / p.people).toFixed(1)} g
-                    · {Math.round((i.nut![0] * i.qty(p)) / p.days / p.people)}{" "}
-                    kcal
+                    {+((i.qty(p) * i.grams!) / p.days / p.people).toFixed(1)} g ·{" "}
+                    {Math.round((i.nut![0] * i.qty(p)) / p.days / p.people)} kcal
                   </span>
                 </button>
               ))}
           </section>
+        ) : tab === 3 ? (
+          <HomePage
+            p={p}
+            stock={stock}
+            show={show}
+            restore={(data) => {
+              set(data.p);
+              save(data.stock);
+            }}
+          />
         ) : (
           <section className="article">
             <h2>{names[s]} · 出发前核对</h2>
@@ -530,9 +533,7 @@ function App() {
             </p>
             <h3>分批备水 · 按 5 L 整桶折算</h3>
             <div className="stats">
-              {[
-                ...new Set([Math.min(3, p.days), Math.min(14, p.days), p.days]),
-              ].map((d) => {
+              {[...new Set([Math.min(3, p.days), Math.min(14, p.days), p.days])].map((d) => {
                 const buckets = amount(
                   catalog.find((i) => i.id === "water")!,
                   { ...p, days: d },
@@ -548,8 +549,7 @@ function App() {
             <p>
               每人每天按 {s === 1 ? 6 : 4} L
               预算饮用、烹饪和刷牙用水，并非建议喝水量。上表各阶段不叠加。连同洗涤、如厕等生活用水，按每人每日
-              15 L 起算，全期至少 {15 * p.days * p.people}{" "}
-              L。高温或特殊需求应再评估。
+              15 L 起算，全期至少 {15 * p.days * p.people} L。高温或特殊需求应再评估。
             </p>
             <h3>首车核对 · 按名称登记已有库存</h3>
             {active
@@ -573,8 +573,8 @@ function App() {
                 <button key={i.id} className="detail" onClick={() => show(i)}>
                   {i.name}
                   <span>
-                    首 {Math.min(3, p.days)} 天需{" "}
-                    {amount(i, { ...p, days: Math.min(3, p.days) })} {i.unit} ›
+                    首 {Math.min(3, p.days)} 天需 {amount(i, { ...p, days: Math.min(3, p.days) })}{" "}
+                    {i.unit} ›
                   </span>
                 </button>
               ))}
@@ -611,11 +611,7 @@ function App() {
       >
         {item && (
           <article>
-            <button
-              className="close"
-              aria-label="关闭"
-              onClick={() => dialog.current?.close()}
-            >
+            <button className="close" aria-label="关闭" onClick={() => dialog.current?.close()}>
               <X />
             </button>
             <h2>{item.name}</h2>
@@ -646,12 +642,7 @@ function App() {
                   <tr key={scene}>
                     <th>{names[j]}</th>
                     {([0, 1, 2] as const).map((level) => (
-                      <td
-                        className={
-                          j === s && level === p.level ? "current" : ""
-                        }
-                        key={level}
-                      >
+                      <td className={j === s && level === p.level ? "current" : ""} key={level}>
                         {amount(item, {
                           ...p,
                           scene,
@@ -665,21 +656,18 @@ function App() {
               </tbody>
             </table>
             <p>
-              按 {p.people} 人 {p.days}{" "}
-              天计算。其他情境采用默认热量。横线表示该方案未列入。
+              按 {p.people} 人 {p.days} 天计算。其他情境采用默认热量。横线表示该方案未列入。
             </p>
           </article>
         )}
       </dialog>
       <div className="paper">
         <h2>
-          {names[s]} · {p.people} 人 · {p.days} 天 · {levels[p.level]} ·{" "}
-          {p.kcal} kcal/人/天
+          {names[s]} · {p.people} 人 · {p.days} 天 · {levels[p.level]} · {p.kcal} kcal/人/天
         </h2>
         {active.map((i) => (
           <div key={i.id}>
-            □ {i.name}（{i.spec}） 需 {need(i)}，已有 {have(i)}，待购{" "}
-            {missing(i)} {i.unit}
+            □ {i.name}（{i.spec}） 需 {need(i)}，已有 {have(i)}，待购 {missing(i)} {i.unit}
           </div>
         ))}
       </div>

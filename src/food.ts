@@ -2,10 +2,7 @@ import type { Item, Plan } from "./model";
 
 // Weights are edible grams, dry unless specified. Column order matches Item.nut.
 type Per100g = [number, number, number, number, number];
-type Recipe = Pick<
-  Item,
-  "id" | "name" | "cat" | "unit" | "spec" | "note" | "extra"
-> & {
+type Recipe = Pick<Item, "id" | "name" | "cat" | "unit" | "spec" | "note" | "extra"> & {
   grams: number;
   nutrients: Per100g;
   daily: (p: Plan) => number;
@@ -144,8 +141,7 @@ const staples: Recipe[] = [
     extra: true,
     grams: 250,
     nutrients: [299, 3, 0.5, 79, 4],
-    daily: (p) =>
-      p.level ? (p.scene === "heat" && p.level === 2 ? 30 : 10) : 0,
+    daily: (p) => (p.level ? (p.scene === "heat" && p.level === 2 ? 30 : 10) : 0),
     note: "拌入燕麦，密封防潮。极热优渥档用额外果干换掉巧克力，随餐吃并注意清洁牙齿。",
   },
 ];
@@ -161,11 +157,7 @@ const rice: Recipe = {
   daily: (p) =>
     (Math.max(
       0,
-      p.kcal -
-        staples.reduce(
-          (sum, row) => sum + (row.daily(p) * row.nutrients[0]) / 100,
-          0,
-        ),
+      p.kcal - staples.reduce((sum, row) => sum + (row.daily(p) * row.nutrients[0]) / 100, 0),
     ) *
       100) /
     rice.nutrients[0],
@@ -173,12 +165,13 @@ const rice: Recipe = {
 };
 
 export const food: Item[] = [
-  ...[rice, ...staples].map(({ grams, nutrients, daily, ...item }) => ({
-    ...item,
-    grams,
-    nut: nutrients.map((n) => (n * grams) / 100),
-    qty: (p: Plan) => (daily(p) * p.days * p.people) / grams,
-  })),
+  ...[rice, ...staples].map(({ grams, nutrients, daily, ...item }) =>
+    Object.assign(item, {
+      grams,
+      nut: nutrients.map((n) => (n * grams) / 100),
+      qty: (p: Plan) => (daily(p) * p.days * p.people) / grams,
+    }),
+  ),
   {
     id: "iodized-salt",
     name: "加碘食盐",
@@ -203,8 +196,7 @@ export const food: Item[] = [
     cat: "主食",
     spec: "100 g · 450 kcal",
     unit: "包",
-    qty: (p) =>
-      (Math.min(p.days, p.scene === "war" ? 7 : 3) * p.people * p.kcal) / 450,
+    qty: (p) => (Math.min(p.days, p.scene === "war" ? 7 : 3) * p.people * p.kcal) / 450,
     note: "断炊机动储备，战争情境按 7 天、其余按 3 天等热量另备，不计入日常营养。搭配安全水和即食罐头，尽快恢复多样膳食。",
   },
   {
@@ -226,10 +218,7 @@ export const foodNotes: string[] = [
   "采购前先试吃并排除过敏原。营养数值参考 USDA 同类食品和示例规格，实际按包装复核。选剩余保质期覆盖计划的批次，先到期先吃。罐头防冻避热，鼓包、渗漏、重度凹陷或喷液均丢弃，勿试味。",
 ];
 export const foodSources: [string, string][] = [
-  [
-    "WHO 健康膳食与营养目标",
-    "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
-  ],
+  ["WHO 健康膳食与营养目标", "https://www.who.int/news-room/fact-sheets/detail/healthy-diet"],
   ["USDA 食物成分数据库", "https://fdc.nal.usda.gov/download-datasets/"],
   ["NIH 维生素 C", "https://ods.od.nih.gov/factsheets/VitaminC-consumer/"],
   ["NIH 钙", "https://ods.od.nih.gov/factsheets/Calcium-Consumer/"],
@@ -237,8 +226,5 @@ export const foodSources: [string, string][] = [
     "USDA 应急食品选择",
     "https://ask.fsis.usda.gov/article/What-foods-should-I-keep-in-my-house-for-emergencies",
   ],
-  [
-    "USDA 受损罐头安全",
-    "https://ask.fsis.usda.gov/article/Is-food-in-damaged-cans-dangerous",
-  ],
+  ["USDA 受损罐头安全", "https://ask.fsis.usda.gov/article/Is-food-in-damaged-cans-dangerous"],
 ];

@@ -1,0 +1,126 @@
+import type { Item, Plan } from "./model";
+const each = (p: Plan) => p.people;
+const shared = () => 1;
+const firstWeek = (p: Plan) => (p.fresh ? p.people * Math.min(7, p.days) : 0);
+function supply(
+  id: string,
+  name: string,
+  spec: string,
+  unit: string,
+  qty: Item["qty"],
+  note: string,
+  cat = "居家",
+  extra = false,
+): Item {
+  return { id, name, spec, unit, qty, note, cat, extra };
+}
+export const home = [
+  supply(
+    "carry",
+    "随身三件套",
+    "手机、钥匙、钱包",
+    "套",
+    each,
+    "临出门核对，提前下载离线地图及联系人。与证件袋一起随身携带。",
+  ),
+  supply(
+    "adapter",
+    "充电头与插线板",
+    "匹配设备接口",
+    "组",
+    (p) => p.people / 3,
+    "先核对老家插座和线材，检查额定负载与完好程度。",
+  ),
+  supply("rain", "折叠雨伞", "便携", "把", each, "雨天装卸与日常取水，已有雨衣可替代。"),
+  supply("cutting", "分色菜板", "生熟分用", "套", shared, "与已有锅具分开核对，使用后洗净晾干。"),
+  supply(
+    "pouch",
+    "食品分装袋",
+    "50 只装",
+    "盒",
+    (p) => (p.people * p.days) / 100,
+    "按每人每两天一只估算。标注内容和开封日期，不替代冷藏。",
+  ),
+  supply(
+    "cloth",
+    "分色抹布",
+    "厨房与清洁分用",
+    "组",
+    (p) => p.days / 60,
+    "每户约两个月一组，交替清洗晾干，破损提前更换。",
+  ),
+  supply("basin", "洗漱盆", "可套叠", "只", each, "与洗菜、洗衣容器区分。"),
+  supply("clipper", "指甲剪", "个人用", "把", each, "按人分配，避免共用。"),
+  supply(
+    "dry",
+    "晾衣绳和衣架",
+    "一绳十架",
+    "组",
+    (p) => p.people / 2,
+    "用来轮换洗净的衣物、毛巾和床品。",
+  ),
+  supply("linen", "替换床单枕套", "与寝具尺寸匹配", "套", each, "另备一套，方便清洗轮换。"),
+  supply(
+    "seasoning",
+    "家常调味组合",
+    "小袋姜蒜粉、咖喱粉或胡椒",
+    "组",
+    (p) => (p.level ? (p.people * p.days) / 60 : 0),
+    "按每人两个月一组估算。任选习惯的口味，优先无盐，避免依赖开封后冷藏的酱汁。",
+    "油脂调味",
+    true,
+  ),
+  supply(
+    "offline",
+    "离线娱乐包",
+    "耳机、下载好的书和音乐",
+    "份",
+    (p) => (p.level ? each(p) : 0),
+    "出发前断网试播，保留纸书作为停电备选。",
+    "精神",
+    true,
+  ),
+  supply(
+    "cabbage",
+    "卷心菜",
+    "约 500 g",
+    "颗",
+    (p) => firstWeek(p) * 0.2,
+    "首周按每人每天约 100 g 选购，按实际储存条件减量。",
+    "首周鲜食",
+    true,
+  ),
+  supply(
+    "carrot",
+    "胡萝卜",
+    "500 g",
+    "袋",
+    (p) => firstWeek(p) * 0.1,
+    "按每人每天约 50 g，少量分批买。",
+    "首周鲜食",
+    true,
+  ),
+  supply(
+    "apple",
+    "苹果",
+    "约 150 g",
+    "个",
+    firstWeek,
+    "按每人每天一个估算，挑选完好果实。",
+    "首周鲜食",
+    true,
+  ),
+];
+export const tasks = [
+  ["出门前", ["carry", "docs", "bag", "rain", "power", "adapter", "med-plan"]],
+  [
+    "开火与分装",
+    ["water", "kettle", "cook", "energy", "cutting", "storage", "pouch", "cloth", "seasoning"],
+  ],
+  [
+    "洗漱与换洗",
+    ["basin", "brush", "paste", "clipper", "towel", "soap", "dry", "bedding", "linen"],
+  ],
+  ["断网生活", ["radio", "lamp", "books", "journal", "offline", "cards"]],
+  ["首周鲜食", ["cabbage", "carrot", "apple"]],
+] as const;

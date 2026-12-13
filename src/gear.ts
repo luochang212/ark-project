@@ -72,8 +72,7 @@ export const gear: Item[] = [
     "应急饮用水消毒片",
     "额定处理 50 L",
     "盒",
-    (p) =>
-      ((p.scene === "heat" ? 6 : 4) * p.people * Math.min(14, p.days)) / 50,
+    (p) => ((p.scene === "heat" ? 6 : 4) * p.people * Math.min(14, p.days)) / 50,
     "两周备用。按批准标签确认适用病原体、浑浊度和接触时间，不能去除所有病原体。疑有化学、燃油或放射性污染时，煮沸和消毒均不可靠，改用安全水源。",
   ),
   water(
@@ -93,22 +92,8 @@ export const gear: Item[] = [
     issued(90),
     "每人约 3 个月一支，刷毛磨损提前换。分开直立晾干，不共用。",
   ),
-  hygiene(
-    "paste",
-    "含氟牙膏",
-    "120 g",
-    "支",
-    issued(60),
-    "按每人每天两次、共约 2 g 估算。",
-  ),
-  hygiene(
-    "floss",
-    "牙线",
-    "50 m",
-    "盒",
-    issued(100),
-    "按每人每天约半米估算，独立取用。",
-  ),
+  hygiene("paste", "含氟牙膏", "120 g", "支", issued(60), "按每人每天两次、共约 2 g 估算。"),
+  hygiene("floss", "牙线", "50 m", "盒", issued(100), "按每人每天约半米估算，独立取用。"),
   hygiene(
     "towel",
     "速干毛巾",
@@ -134,14 +119,7 @@ export const gear: Item[] = [
     "按每人每天平均 5 mL 估算，可按习惯调整。",
     true,
   ),
-  hygiene(
-    "paper",
-    "卫生纸",
-    "150 g",
-    "卷",
-    shared(7),
-    "预估每人每周一卷。防潮密封，分处存放。",
-  ),
+  hygiene("paper", "卫生纸", "150 g", "卷", shared(7), "预估每人每周一卷。防潮密封，分处存放。"),
   hygiene(
     "laundry",
     "洗衣粉",
@@ -312,14 +290,7 @@ export const gear: Item[] = [
     home,
     "出发前试收当地应急广播，抄下频率，备好匹配电池。",
   ),
-  gearItem(
-    "lamp",
-    "头灯",
-    "低功耗 • 可换电池",
-    "只",
-    each,
-    "夜间行动及停电照明，出发前实测续航。",
-  ),
+  gearItem("lamp", "头灯", "低功耗 • 可换电池", "只", each, "夜间行动及停电照明，出发前实测续航。"),
   gearItem(
     "battery",
     "备用电池",
@@ -583,10 +554,7 @@ export const gearSources: [string, string][] = [
     "WHO · 应急生活用水与卫生",
     "https://www.who.int/teams/environment-climate-change-and-health/water-sanitation-and-health/environmental-health-in-emergencies/humanitarian-emergencies",
   ],
-  [
-    "CDC · 应急饮水安全与处理局限",
-    "https://www.cdc.gov/water-emergency/about/",
-  ],
+  ["CDC · 应急饮水安全与处理局限", "https://www.cdc.gov/water-emergency/about/"],
   [
     "美国红十字会 · 家庭与撤离应急包",
     "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/survival-kit-supplies.html",
@@ -595,25 +563,16 @@ export const gearSources: [string, string][] = [
     "ADA · 牙刷更换与口腔护理",
     "https://www.ada.org/resources/ada-library/oral-health-topics/toothbrushes/",
   ],
-  [
-    "WHO · 腹泻与补液",
-    "https://www.who.int/en/news-room/fact-sheets/detail/diarrhoeal-disease",
-  ],
+  ["WHO · 腹泻与补液", "https://www.who.int/en/news-room/fact-sheets/detail/diarrhoeal-disease"],
   [
     "CDC · 冬季风暴与取暖安全",
     "https://www.cdc.gov/winter-weather/safety/stay-safe-during-after-a-winter-storm-safety.html",
   ],
   ["CDC · 高温健康防护", "https://www.cdc.gov/heat-health/about/index.html"],
-  [
-    "CDC · 中暑急救",
-    "https://www.cdc.gov/extreme-heat/media/pdf/Heat_Related_Illness.pdf",
-  ],
+  ["CDC · 中暑急救", "https://www.cdc.gov/extreme-heat/media/pdf/Heat_Related_Illness.pdf"],
   [
     "CDC · 呼吸道感染防护",
     "https://www.cdc.gov/respiratory-viruses/prevention/precautions-when-sick.html",
   ],
-  [
-    "CDC · 手部卫生与清洁",
-    "https://www.cdc.gov/respiratory-viruses/prevention/hygiene.html",
-  ],
+  ["CDC · 手部卫生与清洁", "https://www.cdc.gov/respiratory-viruses/prevention/hygiene.html"],
 ];

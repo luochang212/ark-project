@@ -1,0 +1,134 @@
+import { useState } from "react";
+import { Download, Upload, ChevronRight } from "lucide-react";
+import { tasks } from "./home";
+import { amount, catalog, scenes } from "./planner";
+import type { Item, Plan } from "./model";
+type Data = { p: Plan; stock: Record<string, number> };
+const range = (x: number, min: number, max: number) => Number.isInteger(x) && x >= min && x <= max;
+function valid(data: Data) {
+  const { p, stock } = data;
+  return (
+    p &&
+    scenes.includes(p.scene) &&
+    range(p.people, 1, 50) &&
+    range(p.days, 1, 730) &&
+    range(p.level, 0, 2) &&
+    range(p.kcal, 1800, 3500) &&
+    (p.fresh === undefined || typeof p.fresh === "boolean") &&
+    stock &&
+    typeof stock === "object" &&
+    !Array.isArray(stock) &&
+    Object.entries(stock).every(
+      ([id, n]) => catalog.some((i) => i.id === id) && range(n, 0, 9999999),
+    )
+  );
+}
+export function HomePage({
+  p,
+  stock,
+  restore,
+  show,
+}: {
+  p: Plan;
+  stock: Data["stock"];
+  restore: (data: Data) => void;
+  show: (i: Item) => void;
+}) {
+  const [message, notify] = useState("");
+  function backup() {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify({ version: 1, p, stock })], { type: "application/json" }),
+    );
+    a.download = "方舟储备-" + new Date().toISOString().slice(0, 10) + ".json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  async function load(file: File) {
+    try {
+      const data = JSON.parse(await file.text());
+      if (data.version !== 1 || !valid(data)) throw Error();
+      if (confirm("用备份中的方案与库存覆盖当前数据？")) {
+        restore(data);
+        notify("已恢复备份");
+      }
+    } catch {
+      notify("无法识别备份，原库存已保留。");
+    }
+  }
+  return (
+    <>
+      <section className="article homeintro">
+        <div>
+          <h2>从出门到安顿</h2>
+          <p>核对家中已有物品，点击条目登记库存。这里的数量与采购清单同步。</p>
+        </div>
+        <label>
+          <input
+            type="checkbox"
+            checked={!!p.fresh}
+            onChange={(e) => restore({ p: { ...p, fresh: e.target.checked }, stock })}
+          />
+          加入首周鲜食
+        </label>
+      </section>
+      <div className="tasks">
+        {tasks.map(([title, ids]) => {
+          const items = ids
+            .map((id) => catalog.find((i) => i.id === id)!)
+            .filter((i) => amount(i, p));
+          const short = (i: Item) => Math.max(0, amount(i, p) - (stock[i.id] || 0));
+          return (
+            <section key={title}>
+              <h3>
+                {title}
+                <small>
+                  {items.length
+                    ? items.filter((i) => !short(i)).length + " / " + items.length
+                    : "未启用"}
+                </small>
+              </h3>
+              {title === "首周鲜食" && (
+                <p>
+                  有可靠储存条件再选购。仅估算前 {Math.min(7, p.days)}{" "}
+                  天，按新鲜程度分批购买，不抵扣长期口粮。
+                </p>
+              )}
+              {items.map((i) => (
+                <button className="detail" key={i.id} onClick={() => show(i)}>
+                  {i.name}
+                  <span>
+                    {short(i) ? "缺 " + short(i) + " " + i.unit : "已备齐"} <ChevronRight />
+                  </span>
+                </button>
+              ))}
+            </section>
+          );
+        })}
+        <section>
+          <h3>数据与设备</h3>
+          <p>数据保存在当前浏览器。换设备或网站地址前先备份，导入后可继续盘点。</p>
+          <button className="detail" onClick={backup}>
+            下载备份 <Download />
+          </button>
+          <label className="restore">
+            恢复 JSON 备份 <Upload />
+            <input
+              type="file"
+              accept=".json"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void load(f);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          <p role="status">{message}</p>
+          <a href="https://www.luochang.ink/posts/inventory_list/" target="_blank" rel="noreferrer">
+            参考原文 · 居家物资清单 ↗
+          </a>
+        </section>
+      </div>
+    </>
+  );
+}
