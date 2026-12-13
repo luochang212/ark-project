@@ -2,10 +2,25 @@
   "name": "doomsday-shopping-list",
   "version": "1.0.0",
   "private": true,
-  "description": "",
-  "keywords": [],
+  "description": "方舟储备 · 可离线使用的家庭应急物资规划工具。按极寒、极热、瘟疫、战争或综合方案生成采购清单，联动库存、营养分析与每日餐单，默认规划 180 天。",
+  "keywords": [
+    "emergency-preparedness",
+    "inventory-management",
+    "meal-planning",
+    "nutrition",
+    "offline-first",
+    "pwa",
+    "react",
+    "typescript",
+    "vite"
+  ],
+  "homepage": "https://www.luochang.ink/doomsday-shopping-list/",
   "license": "ISC",
-  "author": "",
+  "author": "Chang Luo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/luochang212/doomsday-shopping-list.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

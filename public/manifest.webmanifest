@@ -1,6 +1,23 @@
 {
-  "name":"方舟储备 · 应急物资规划","short_name":"方舟储备","lang":"zh-CN",
-  "start_url":"./","scope":"./","display":"standalone",
-  "background_color":"#f2f2f2","theme_color":"#191919",
-  "icons":[{"src":"./icon-192.png","sizes":"192x192","type":"image/png"},{"src":"./icon-512.png","sizes":"512x512","type":"image/png"}]
+  "name": "方舟储备 · 应急物资规划",
+  "short_name": "方舟储备",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f2f2",
+  "theme_color": "#191919",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "description": "方舟储备 · 可离线使用的家庭应急物资规划工具。按极寒、极热、瘟疫、战争或综合方案生成采购清单，联动库存、营养分析与每日餐单，默认规划 180 天。"
 }
