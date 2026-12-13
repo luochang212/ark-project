@@ -1,18 +1,58 @@
 import { home } from "./home.ts";
-import { food } from "./food.ts";
+import { rations, otherFood } from "./ration.ts";
 import { gear } from "./gear.ts";
 import type { Plan, Item } from "./model.ts";
-export const catalog = [...food, ...gear, ...home];
+export const defaultDays = 180;
+export const catalog = [...rations, ...otherFood, ...gear, ...home];
 export const scenes = ["cold", "heat", "plague", "war"] as const;
 export const names = ["极寒", "极热", "瘟疫", "战争"];
 export const levels = ["基础", "标准", "优渥"];
-export const defaults = { cold: 2500, heat: 2100, plague: 2100, war: 2100 };
-export const amount = (i: Item, p: Plan) => Math.ceil(i.qty(p) - 1e-9) || 0;
+export const defaults = { cold: 2500, heat: 2100, plague: 2100, war: 2100, combined: 2500 };
+export const modes = [...scenes, "combined"] as const;
+export const modeNames = [...names, "综合"];
+export const modeOf = (p: Plan) => (p.combined ? "combined" : p.scene);
+export function switchMode(p: Plan, mode: (typeof modes)[number]): Plan {
+  if (modeOf(p) === mode) return p;
+  const targets = { ...p.targets, [modeOf(p)]: p.kcal };
+  const kcal = targets[mode] ?? defaults[mode];
+  delete targets[mode];
+  return {
+    ...p,
+    targets,
+    kcal,
+    scene: mode === "combined" ? "cold" : mode,
+    combined: mode === "combined",
+  };
+}
+export const amount = (i: Item, p: Plan) =>
+  Math.ceil(
+    (p.combined && !i.nut
+      ? Math.max(...scenes.map((scene) => i.qty({ ...p, scene, combined: false })))
+      : i.qty(p)) - 1e-9,
+  ) || 0;
 export function nutrition(p: Plan) {
-  return Array.from(
-    { length: 5 },
-    (_, k) => catalog.reduce((s, i) => s + (i.nut?.[k] ?? 0) * i.qty(p), 0) / p.days / p.people,
-  );
+  const result = [0, 0, 0, 0, 0];
+  for (const i of rations) {
+    const daily = i.qty(p) / (p.days * p.people);
+    if (daily) for (let k = 0; k < 5; k++) result[k] += i.nut![k] * daily;
+  }
+  return result;
+}
+export function calculate(p: Plan) {
+  const quantities = new Map(catalog.map((i) => [i.id, amount(i, p)]));
+  const need = (i: Item) => quantities.get(i.id) ?? 0;
+  return {
+    p,
+    need,
+    active: catalog.filter(need),
+    water: quantities.get("water")! * 5,
+    n: nutrition(p),
+  };
+}
+export function ledger(plan: ReturnType<typeof calculate>, stock: Record<string, number>) {
+  const have = (i: Item) => stock[i.id] || 0;
+  const missing = (i: Item) => Math.max(0, plan.need(i) - have(i));
+  return { have, missing, stock };
 }
 export const groups = [
   ["全部物资"],

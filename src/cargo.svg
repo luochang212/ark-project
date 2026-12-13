@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 106" fill="none" stroke-linejoin="round">
+<defs>
+<pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 10V0H10" stroke="#454545" stroke-width=".6"/></pattern>
+<pattern id="tape" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0v6" stroke="#fffa00" stroke-width="6"/></pattern>
+<g id="box" stroke="#c8c8c5" stroke-width="1.1">
+<path fill="#323233" d="M0 0l54-22 39 16v39L39 55 0 39Z"/>
+<path fill="#1a1a1a" d="M39 16 93-6v39L39 55z"/>
+<path fill="#545454" d="M0 0l54-22 39 16-54 22Z"/>
+<path d="M0 7l39 16 54-22M0 33l39 16 54-22M39 16v39M6 10v25m27-14v25m12-25v25M87 4v25"/>
+<path fill="#303030" d="M12-1l39-16 29 12-40 16Z"/>
+<path d="M14 0l37-15 26 11M23 3l38-15M31 7l38-15M49 23v19l34-14V9z"/>
+<path stroke="#fffa00" d="M7-3l39 16v7M45-18 84-2v6"/>
+<path d="M10 16l18 7v8l-18-7Z" fill="#141414"/>
+<path d="M13 19l12 5v3l-12-5Z"/>
+<path stroke="none" fill="#fffa00" d="M65 20l12-5v8l-12 5Z"/>
+</g></defs>
+<rect width="240" height="106" fill="url(#grid)"/>
+<path stroke="#858585" stroke-width=".7" d="M0 71l95-40 144 59M55 102l145-60M48 55h-8m4-4v8m169-36h-8m4-4v8"/>
+<use href="#box" transform="translate(57 45) scale(.86)"/>
+<use href="#box" transform="translate(137 52) scale(.76)"/>
+<use href="#box" transform="translate(65 24) scale(.72)"/>
+<path d="M6 92h38v6H6z" fill="url(#tape)"/>
+</svg>

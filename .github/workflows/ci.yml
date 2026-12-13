@@ -23,7 +23,7 @@ jobs:
           node-version: 24
       - run: bun install --frozen-lockfile
       - run: bun run check
-      - run: bun run matrix && git diff --exit-code plans-184.csv
+      - run: bun run matrix && git diff --exit-code plans-180.csv
       - run: bun run build
       - run: bunx playwright install --with-deps chromium
       - run: bun run smoke

@@ -1,13 +1,22 @@
 import { writeFileSync } from "node:fs";
-import { catalog, scenes, names, levels, defaults, amount } from "../src/planner.ts";
-const plans = scenes.flatMap((scene, j) =>
+import {
+  defaultDays,
+  catalog,
+  modes,
+  modeNames,
+  levels,
+  defaults,
+  amount,
+} from "../src/planner.ts";
+const plans = modes.flatMap((scene, j) =>
   levels.map((l, level) => ({
-    scene,
+    scene: scene === "combined" ? "cold" : scene,
+    combined: scene === "combined",
     level,
     kcal: defaults[scene],
     people: 1,
-    days: 184,
-    label: names[j] + l,
+    days: defaultDays,
+    label: modeNames[j] + l,
   })),
 );
 const lines = [
@@ -20,7 +29,7 @@ const lines = [
   ),
 ];
 writeFileSync(
-  "plans-184.csv",
+  `plans-${defaultDays}.csv`,
   "\ufeff" +
     lines
       .map((line) => line.map((x) => '"' + String(x).replaceAll('"', '""') + '"').join(","))

@@ -1,4 +1,10 @@
 export type Plan = {
+  targets?: Partial<Record<Plan["scene"] | "combined", number>>;
+  combined?: boolean;
+  weights?: Record<string, number>;
+  locks?: string[];
+  excluded?: string[];
+  limits?: number[];
   fresh?: boolean;
   days: number;
   people: number;

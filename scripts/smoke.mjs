@@ -14,12 +14,49 @@ try {
       await page.goto(new URL("../dist/index.html", import.meta.url).href);
       await page.screenshot({ path: "/tmp/ark" + width + ".png" });
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      assert.equal(await page.getByText("采购进度").count(), 0);
+      const shifts = await page.evaluate(async () => {
+        const container = document.getElementById("root");
+        const measure = () =>
+          Array.from(
+            container.querySelectorAll(
+              ".scenes button,.settings,.settings .segment button,.toolbar,.labels,aside section:first-child button",
+            ),
+            (el) => {
+              const { x, y, width: w, height } = el.getBoundingClientRect();
+              return [x, y, w, height].join(",");
+            },
+          );
+        const baseline = measure();
+        const changed = [];
+        for (const button of document.querySelectorAll(
+          ".scenes button,.settings .segment button,aside section:first-child button",
+        )) {
+          button.click();
+          // Measure after React has committed this activation.
+          // eslint-disable-next-line no-await-in-loop
+          await new Promise(requestAnimationFrame);
+          if (measure().some((rect, k) => rect !== baseline[k])) changed.push(button.innerText);
+        }
+        document.querySelector(".scenes button").click();
+        document.querySelectorAll(".settings .segment button")[1].click();
+        document.querySelector("aside section button").click();
+        return changed;
+      });
+      assert.deepEqual(shifts, []);
       await page.locator(".line button").first().click();
       await page.getByLabel("增加库存").click();
       await page.keyboard.press("Escape");
       await page.reload();
       await page.locator(".line button").first().click();
       assert.equal(await page.locator("dialog input").inputValue(), "1");
+      await page.keyboard.press("Escape");
+      const mark = page.locator(".line input").first();
+      await mark.check();
+      await mark.uncheck();
+      await page.locator(".line button").first().click();
+      assert.equal(await page.locator("dialog input").inputValue(), "1");
+      assert.equal(await page.locator("dialog tbody tr").count(), 5);
       await page.keyboard.press("Escape");
       await page.getByText("极热", { exact: true }).first().click();
       await page.locator(".search input").fill("牙刷");
@@ -28,6 +65,7 @@ try {
       await page.locator("nav button").nth(1).click();
       assert.equal(await page.locator(".stats h2").first().innerText(), "2100 kcal");
       await page.locator("nav button").first().click();
+      assert.equal(await page.locator(".search input").inputValue(), "牙刷");
       await page.locator(".search input").fill("");
       await page.evaluate(() => window.scrollTo(0, 1900));
       const box = await page.locator("aside").boundingBox();
@@ -49,9 +87,12 @@ try {
     await page.goto(server.resolvedUrls.local[0] + "#home");
     await page.getByText("离线就绪").waitFor();
     await page.getByLabel("加入首周鲜食").check();
+    await page.getByRole("button", { name: "切换暗色" }).click();
     await page.context().setOffline(true);
     await page.reload();
-    await page.getByText("卷心菜", { exact: false }).first().waitFor();
+    await page.getByRole("button", { name: /卷心菜/ }).waitFor();
+    await page.getByRole("button", { name: "切换亮色" }).waitFor();
+    assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
     const [file] = await Promise.all([
       page.waitForEvent("download"),
       page.getByText("下载备份").click(),
@@ -61,6 +102,34 @@ try {
     await page.locator("input[type=file]").setInputFiles(await file.path());
     await page.getByText("已恢复备份").waitFor();
     assert(await page.getByLabel("加入首周鲜食").isChecked());
+    const click = (name) => page.getByRole("button", { name, exact: true }).first().click();
+    await click("采购清单");
+    assert.equal(await page.getByLabel("天数", { exact: true }).inputValue(), "180");
+    await page.locator(".line button").first().click();
+    await page.getByText("每 100 g 营养成分").waitFor();
+    await click("查看用餐日期");
+    await page.getByLabel("用餐日期").waitFor();
+    await click("调整食材");
+    await click("只选小米");
+    await click("锁定本组");
+    await click("预览自动优化");
+    await click("关闭预览");
+    await click("每日餐单");
+    await page.getByLabel("餐单日期").fill("180");
+    await page.getByLabel("餐单日期").press("Enter");
+    await page.getByText("第 180 天 · 全家食材消耗").waitFor();
+    assert.equal(await page.locator(".ledger").getByText("真空包装大米").count(), 0);
+    await page.locator(".ledger").getByText("小米", { exact: true }).waitFor();
+    await click("按已有推演");
+    assert((await page.locator(".deficit").count()) > 0);
+    await click("综合");
+    await click("采购清单");
+    await page.locator(".search input").fill("包装饮用水");
+    await page.locator(".line").filter({ hasText: "216 桶" }).first().waitFor();
+    await click("营养分析");
+    await click("食物成分库");
+    await page.getByLabel("查食物成分").fill("169702");
+    assert.equal(await page.locator(".ledger tbody tr").count(), 1);
     console.log("Offline reload and backup round trip passed");
   } finally {
     await server.close();

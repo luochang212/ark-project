@@ -1,14 +1,28 @@
 import assert from "node:assert/strict";
-import { amount, catalog, defaults, groups, nutrition, scenes } from "../src/planner.ts";
+import {
+  switchMode,
+  amount,
+  catalog,
+  defaults,
+  groups,
+  nutrition,
+  scenes,
+} from "../src/planner.ts";
 assert.equal(new Set(catalog.map((i) => i.id)).size, catalog.length);
 for (const item of catalog) {
   assert.equal(groups.slice(1).filter((g) => g.includes(item.cat)).length, 1);
   assert(item.note && item.name && item.spec);
 }
+const custom = { scene: "cold", days: 180, people: 1, level: 1, kcal: 2430 };
+const combinedPlan = switchMode(custom, "combined");
+assert.equal(combinedPlan.kcal, 2500);
+const coldPlan = switchMode({ ...combinedPlan, kcal: 2650 }, "cold");
+assert.equal(coldPlan.kcal, 2430);
+assert.equal(switchMode(JSON.parse(JSON.stringify(coldPlan)), "combined").kcal, 2650);
 let count = 0;
 for (const scene of scenes)
   for (const level of [0, 1, 2])
-    for (const days of [1, 3, 14, 184, 730])
+    for (const days of [1, 3, 14, 180, 730])
       for (const people of [1, 4, 50])
         for (const kcal of [1800, defaults[scene], 3500]) {
           const p = { scene, level, days, people, kcal };
@@ -25,3 +39,48 @@ for (const scene of scenes)
           count++;
         }
 console.log(catalog.length, "items,", count, "plans validated");
+
+import { calendar, meals, nutrients } from "../src/menu.ts";
+import { families, shares, gramsFor, validMix } from "../src/ration.ts";
+const standard = { scene: "cold", level: 1, kcal: 2500, days: 180, people: 1 };
+assert(!validMix({ ...standard, excluded: families.rice }));
+assert.equal(shares({ ...standard, weights: { millet: 1 } }, "rice").millet, 1);
+assert.equal(shares({ ...standard, excluded: ["rice"] }, "rice").rice, 0);
+let tested = 0;
+for (const scene of scenes)
+  for (const level of [0, 1, 2])
+    for (const days of [1, 7, 180, 730]) {
+      const p = {
+        scene,
+        days,
+        people: days === 730 ? 5 : 1,
+        kcal: days === 7 ? 1800 : defaults[scene],
+        level,
+        combined: days === 730,
+        weights: days === 7 ? { flour: 1, quinoa: 3, noodles: 1, peanuts: 1 } : undefined,
+      };
+      const result = calendar(p);
+      for (const [j, items] of result.days.entries()) {
+        const mealsToday = meals(items, j + 1);
+        const parts = mealsToday.flatMap((m) => m.ingredients);
+        const target = p.kcal * p.people;
+        assert(Math.abs(nutrients(parts)[0] - target) < 1e-4);
+        for (const dish of mealsToday.slice(1, 3)) {
+          const ratio = nutrients(dish.ingredients)[0] / target;
+          assert(ratio > 0.22 && ratio < 0.43);
+        }
+        for (const { item, g } of items) {
+          const used = parts.filter((x) => x.item === item).reduce((v, x) => v + x.g, 0);
+          assert(Math.abs(used - g) < 1e-5);
+          if (item.unit === "罐")
+            assert(Math.abs(g / item.grams - Math.round(g / item.grams)) < 1e-6);
+        }
+        tested++;
+      }
+      for (const i of result.active) {
+        const last = result.totals[i.id].at(-1);
+        assert(Math.abs(last - gramsFor(i, p)) < 1e-5);
+        assert(last <= amount(i, p) * i.grams + 1e-5);
+      }
+    }
+console.log(tested, "daily menus reconciled");

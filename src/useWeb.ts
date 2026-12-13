@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-const routes = ["list", "nutrition", "guide", "home"];
+const routes = ["list", "nutrition", "guide", "home", "meals"];
 const current = () => Math.max(0, routes.indexOf(location.hash.slice(1)));
 export function useRoute() {
   const [tab, set] = useState(current);
@@ -31,7 +31,7 @@ export function useOffline() {
       return;
     }
     navigator.serviceWorker
-      .register("./sw.js")
+      .register("./sw.js", { updateViaCache: "none" })
       .then(() => navigator.serviceWorker.ready)
       .then(() => set("离线就绪"))
       .catch(() => set("离线缓存失败"));

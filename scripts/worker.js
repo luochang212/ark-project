@@ -8,7 +8,8 @@ self.addEventListener("install", (event) =>
       .open(current)
       .then((cache) =>
         cache.addAll(assets.map((path) => new Request(new URL(path, scope), { cache: "reload" }))),
-      ),
+      )
+      .then(() => self.skipWaiting()),
   ),
 );
 self.addEventListener("activate", (event) =>

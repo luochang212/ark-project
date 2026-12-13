@@ -1,7 +1,8 @@
+import { validMix } from "./ration";
 import { useState } from "react";
 import { Download, Upload, ChevronRight } from "lucide-react";
 import { tasks } from "./home";
-import { amount, catalog, scenes } from "./planner";
+import { amount, catalog, scenes, modes } from "./planner";
 import type { Item, Plan } from "./model";
 type Data = { p: Plan; stock: Record<string, number> };
 const range = (x: number, min: number, max: number) => Number.isInteger(x) && x >= min && x <= max;
@@ -9,7 +10,17 @@ function valid(data: Data) {
   const { p, stock } = data;
   return (
     p &&
+    validMix(p) &&
     scenes.includes(p.scene) &&
+    (p.combined === undefined || typeof p.combined === "boolean") &&
+    (!p.combined || p.scene === "cold") &&
+    (p.targets === undefined ||
+      (p.targets &&
+        typeof p.targets === "object" &&
+        !Array.isArray(p.targets) &&
+        Object.entries(p.targets).every(
+          ([k, v]) => modes.some((mode) => mode === k) && range(v, 1800, 3500),
+        ))) &&
     range(p.people, 1, 50) &&
     range(p.days, 1, 730) &&
     range(p.level, 0, 2) &&
