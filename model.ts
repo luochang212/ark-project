@@ -1,0 +1,19 @@
+export type Plan = {
+  days: number;
+  people: number;
+  scene: "cold" | "heat" | "plague" | "war";
+  level: 0 | 1 | 2;
+  kcal: number;
+};
+export type Item = {
+  id: string;
+  name: string;
+  cat: string;
+  spec: string;
+  unit: string;
+  qty: (p: Plan) => number;
+  note: string;
+  extra?: boolean;
+  grams?: number;
+  nut?: number[];
+};
