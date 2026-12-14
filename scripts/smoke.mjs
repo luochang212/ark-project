@@ -159,7 +159,8 @@ try {
     await page.context().setOffline(true);
     await page.reload();
     await page.getByRole("button", { name: /卷心菜/ }).waitFor();
-    await page.getByRole("button", { name: "切换亮色" }).waitFor();
+    await page.getByRole("button", { name: "切换暗色", pressed: true }).waitFor();
+    await page.getByRole("button", { name: "切换亮色", pressed: false }).waitFor();
     assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
     const [file] = await Promise.all([
       page.waitForEvent("download"),
