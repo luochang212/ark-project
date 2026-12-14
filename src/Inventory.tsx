@@ -1,3 +1,4 @@
+import { Dropdown } from "./Dropdown";
 import cargo from "./cargo.svg";
 import { useState, useRef } from "react";
 import { Tag, Viewfinder } from "@endfield-ui/react";
@@ -14,7 +15,6 @@ import {
   ChevronRight,
   SlidersHorizontal,
   ArrowRight,
-  ChevronDown,
 } from "lucide-react";
 import type { Item } from "./model";
 import { catalog, groups, type calculate, type ledger } from "./planner";
@@ -116,19 +116,13 @@ export function Inventory({ plan, inventory, toggle, show, adjust, go }: Props) 
               }}
             />
           </div>
-          <div className="select">
-            <SlidersHorizontal />
-            <select
-              aria-label="采购状态"
-              value={filter}
-              onChange={(e) => filterBy(+e.target.value)}
-            >
-              <option value="0">全部状态</option>
-              <option value="1">待购</option>
-              <option value="2">已备齐</option>
-            </select>
-            <ChevronDown />
-          </div>
+          <Dropdown
+            label="采购状态"
+            icon={SlidersHorizontal}
+            value={filter}
+            onChange={filterBy}
+            options={["全部状态", "待购", "已备齐"].map((label, value) => ({ label, value }))}
+          />
         </div>
         <div className="row labels">
           <span className="col-index">编号</span>

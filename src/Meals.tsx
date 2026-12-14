@@ -1,3 +1,4 @@
+import { Dropdown } from "./Dropdown";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
 import type { Item, Plan } from "./model";
@@ -244,18 +245,15 @@ export function Meals({
           >
             <ChevronRight />
           </button>
-          <select
-            aria-label="选择周次"
+          <Dropdown
+            label="选择周次"
             value={week}
-            onChange={(e) => viewDay(+e.target.value + 1)}
-            className="btn"
-          >
-            {Array.from({ length: Math.ceil(p.days / 7) }, (_, j) => (
-              <option key={j} value={7 * j}>
-                第 {j + 1} 周
-              </option>
-            ))}
-          </select>
+            onChange={(start) => viewDay(start + 1)}
+            options={Array.from({ length: Math.ceil(p.days / 7) }, (_, j) => ({
+              value: 7 * j,
+              label: `第 ${j + 1} 周`,
+            }))}
+          />
           <div className="segment">
             {["每人", "全家"].map((l, j) => (
               <button key={l} aria-pressed={Number(house) === j} onClick={() => setHouse(!!j)}>
@@ -276,21 +274,13 @@ export function Meals({
             <b>
               {chosen.name} · 共 {matching.length} 天
             </b>
-            <select
-              className="btn"
-              aria-label="用餐日期"
-              value={matching.includes(d) ? d : ""}
-              onChange={(e) => viewDay(+e.target.value)}
-            >
-              <option disabled value="">
-                选择日期
-              </option>
-              {matching.map((n) => (
-                <option key={n} value={n}>
-                  第 {n} 天
-                </option>
-              ))}
-            </select>
+            <Dropdown
+              label="用餐日期"
+              placeholder="选择日期"
+              value={matching.includes(d) ? d : null}
+              onChange={viewDay}
+              options={matching.map((n) => ({ value: n, label: `第 ${n} 天` }))}
+            />
             <button onClick={clear}>取消定位</button>
           </div>
         )}

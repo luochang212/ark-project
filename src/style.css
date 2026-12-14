@@ -32,8 +32,7 @@ body {
   background-size: 14px 14px;
 }
 button,
-input,
-select {
+input {
   font: inherit;
   color: inherit;
   border: none;
@@ -43,7 +42,6 @@ select {
   border-radius: 0;
 }
 button,
-select,
 summary,
 input[type="checkbox"] {
   cursor: pointer;
@@ -58,7 +56,6 @@ label,
 .counter,
 .segment,
 .search,
-.select,
 .toolbar,
 .mark,
 .detail,
@@ -75,7 +72,6 @@ label,
 button:focus-visible,
 summary:focus-visible,
 input:focus-visible,
-select:focus-visible,
 .restore:focus-within {
   outline: 2px solid var(--ef-focus);
   outline-offset: -2px;
@@ -540,8 +536,7 @@ h1 {
   flex: 1;
 }
 .btn,
-.search,
-.select {
+.search {
   border: 1px solid var(--line);
   background: var(--paper);
   height: 34px;
@@ -549,10 +544,6 @@ h1 {
 }
 .btn {
   justify-content: center;
-}
-select option {
-  background: var(--paper);
-  color: var(--ink);
 }
 /* Inventory index and manifest */
 .workspace {
@@ -674,8 +665,7 @@ aside button.current small {
   font: 13px var(--mono);
   color: var(--gray);
 }
-.search,
-.select {
+.search {
   color: var(--gray);
   height: 32px;
 }
@@ -694,26 +684,93 @@ aside button.current small {
 .search input:focus-visible {
   outline: none;
 }
-.select {
+.dropdown {
   position: relative;
-  padding: 0;
+  flex: none;
+  width: 108px;
+  height: 34px;
 }
-.select svg {
+.toolbar .dropdown {
+  width: 124px;
+  height: 32px;
+}
+.dropdown > svg {
   position: absolute;
-  left: 9px;
-  pointer-events: none;
+  left: 10px;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 1;
   width: 15px;
+  color: var(--gray);
+  pointer-events: none;
 }
-.select svg:last-child {
-  left: auto;
-  right: 7px;
-}
-.select select {
-  appearance: none;
-  cursor: pointer;
-  padding: 0 28px 0 30px;
-  color: var(--ink);
+.dropdown-field {
+  font-size: 14px;
   height: 100%;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  box-shadow: 0 1px 2px #0000000a;
+  border-radius: 5px;
+}
+.dropdown-field::before {
+  display: none;
+}
+.dropdown-field:hover,
+.dropdown-field:has([aria-expanded="true"]) {
+  border-color: var(--ink);
+}
+.dropdown-field button {
+  padding: 0 10px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.dropdown > svg + .dropdown-field button {
+  padding-left: 32px;
+}
+/* Endfield 将选项列表挂到页面根节点，独立于触发器。 */
+[data-variant="plain"]:has(> [role="listbox"])::before {
+  display: none;
+}
+[data-variant="plain"]:has(> [role="listbox"]) {
+  min-width: max(128px, var(--anchor-width));
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px;
+  box-shadow:
+    0 8px 24px #0002,
+    0 2px 5px #0001;
+}
+[role="listbox"] [role="option"] {
+  cursor: pointer;
+  font-size: 14px;
+  min-height: 36px;
+  border-radius: 3px;
+  padding-inline: 10px;
+}
+[role="listbox"] [role="option"][aria-selected="true"] {
+  background: var(--signal);
+  color: var(--carbon);
+  font-weight: 600;
+}
+[role="listbox"] [role="option"][aria-selected="true"]::before {
+  display: none;
+}
+[role="listbox"] [role="option"][aria-selected="true"]::after {
+  content: "";
+  width: 6px;
+  height: 11px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  margin: -3px 4px 0 10px;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  [role="listbox"] [role="option"] {
+    min-height: 44px;
+  }
+  [role="listbox"] {
+    max-height: min(var(--available-height), 35dvh);
+  }
 }
 .row {
   display: grid;
@@ -1373,8 +1430,9 @@ article .current {
   }
   .counter,
   .settings .segment,
-  .search,
-  .select {
+  .dropdown,
+  .toolbar .dropdown,
+  .search {
     height: 40px;
   }
   .counter {
@@ -1431,7 +1489,6 @@ article .current {
     padding: 0 8px;
   }
   .search input,
-  .select select,
   .meal-panel .meal-actions input {
     font-size: 16px;
     min-width: 0;

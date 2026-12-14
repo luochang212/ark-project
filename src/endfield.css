@@ -3,5 +3,5 @@
 @import "@endfield-ui/react/theme.css";
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "@endfield-ui/react/utilities.css";
-@source "../node_modules/@endfield-ui/react/src/components/{ghost-text,viewfinder,hatch,tag}";
+@source "../node_modules/@endfield-ui/react/src/components/{ghost-text,viewfinder,hatch,tag,select,dropdown-menu,input}";
 @source "../node_modules/@endfield-ui/react/src/lib";
