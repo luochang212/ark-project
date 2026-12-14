@@ -1,5 +1,5 @@
 {
-  "name": "doomsday-shopping-list",
+  "name": "ark-reserve",
   "version": "1.0.0",
   "private": true,
   "description": "方舟储备 · 可离线使用的家庭应急物资规划工具。按极寒、极热、瘟疫、战争或综合方案生成采购清单，联动库存、营养分析与每日餐单，默认规划 180 天。",
@@ -14,12 +14,12 @@
     "typescript",
     "vite"
   ],
-  "homepage": "https://www.luochang.ink/doomsday-shopping-list/",
+  "homepage": "https://www.luochang.ink/ark-reserve/",
   "license": "ISC",
   "author": "Chang Luo",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/luochang212/doomsday-shopping-list.git"
+    "url": "git+https://github.com/luochang212/ark-reserve.git"
   },
   "type": "module",
   "scripts": {

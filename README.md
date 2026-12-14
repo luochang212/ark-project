@@ -2,11 +2,11 @@
   <img src="./public/icon-192.png" width="76" alt="" />
   <h1>方舟储备</h1>
   <p>家庭应急物资规划工具 · 从 180 天的采购清单，到每一天的三餐</p>
-  <a href="https://github.com/luochang212/doomsday-shopping-list/stargazers"><img src="https://img.shields.io/github/stars/luochang212/doomsday-shopping-list?style=flat&logo=github" alt="GitHub Stars" /></a>
-  <a href="https://github.com/luochang212/doomsday-shopping-list/forks"><img src="https://img.shields.io/github/forks/luochang212/doomsday-shopping-list?style=flat&logo=github" alt="GitHub Forks" /></a>
-  <a href="https://github.com/luochang212/doomsday-shopping-list/actions/workflows/ci.yml"><img src="https://github.com/luochang212/doomsday-shopping-list/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
-  <a href="https://www.luochang.ink/doomsday-shopping-list/"><img src="https://img.shields.io/badge/PWA-Offline%20Ready-f5da00?style=flat&logo=pwa" alt="支持离线使用" /></a>
-  <p><strong><a href="https://www.luochang.ink/doomsday-shopping-list/">打开应用</a></strong>　·　<a href="./plans-180.csv">180 天需求矩阵</a>　·　<a href="#三离线使用与备份">离线使用</a>　·　<a href="https://github.com/luochang212/doomsday-shopping-list/issues">反馈问题</a></p>
+  <a href="https://github.com/luochang212/ark-reserve/stargazers"><img src="https://img.shields.io/github/stars/luochang212/ark-reserve?style=flat&logo=github" alt="GitHub Stars" /></a>
+  <a href="https://github.com/luochang212/ark-reserve/forks"><img src="https://img.shields.io/github/forks/luochang212/ark-reserve?style=flat&logo=github" alt="GitHub Forks" /></a>
+  <a href="https://github.com/luochang212/ark-reserve/actions/workflows/ci.yml"><img src="https://github.com/luochang212/ark-reserve/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
+  <a href="https://www.luochang.ink/ark-reserve/"><img src="https://img.shields.io/badge/PWA-Offline%20Ready-f5da00?style=flat&logo=pwa" alt="支持离线使用" /></a>
+  <p><strong><a href="https://www.luochang.ink/ark-reserve/">打开应用</a></strong>　·　<a href="./plans-180.csv">180 天需求矩阵</a>　·　<a href="#三离线使用与备份">离线使用</a>　·　<a href="https://github.com/luochang212/ark-reserve/issues">反馈问题</a></p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./img/inventory-dark.png" />
     <img src="./img/inventory-light.png" width="100%" alt="方舟储备采购清单，展示情境、人数、天数、生活标准和各物资的需求、已有与待购数量" />
@@ -41,7 +41,7 @@
 
 | 使用方式 | 操作 |
 | --- | --- |
-| 网页与安装版 | 首次联网[打开应用](https://www.luochang.ink/doomsday-shopping-list/)，等到「离线就绪」再断网。支持安装的浏览器可将应用添加到设备。 |
+| 网页与安装版 | 首次联网[打开应用](https://www.luochang.ink/ark-reserve/)，等到「离线就绪」再断网。支持安装的浏览器可将应用添加到设备。 |
 | 独立 HTML | 按下方步骤构建，将 `dist/index.html` 单独复制到目标设备，用 Chrome 打开。界面、物资规则和食物成分已内置，外部参考链接需联网。 |
 | 备份与迁移 | 在「居家盘点」下载 JSON 备份，在目标设备恢复。网页与独立文件各自保存数据。清理浏览器、移动文件或使用隐私模式可能丢失库存。 |
 | 静态查阅 | [需求矩阵](./plans-180.csv) 按 1 名成人、180 天生成，覆盖 5 种方案 × 3 档生活标准。0 表示该方案未列入。CSV 仅供查阅，恢复方案请使用 JSON。 |
@@ -51,8 +51,8 @@
 准备 Bun 1.3.14 和 Node.js 24。浏览器测试使用本机 Chrome。
 
 ```sh
-git clone https://github.com/luochang212/doomsday-shopping-list.git
-cd doomsday-shopping-list
+git clone https://github.com/luochang212/ark-reserve.git
+cd ark-reserve
 bun install --frozen-lockfile
 bun run dev
 ```
@@ -64,7 +64,7 @@ bun run build
 bun run preview --host 127.0.0.1
 ```
 
-应用使用 React、TypeScript、Vite 和 Tailwind CSS。开发与预览服务只提供前端资源，计划和库存保存在浏览器中。推送到 `main` 后，[GitHub Actions](https://github.com/luochang212/doomsday-shopping-list/actions/workflows/ci.yml) 检查通过后部署到 GitHub Pages。
+应用使用 React、TypeScript、Vite 和 Tailwind CSS。开发与预览服务只提供前端资源，计划和库存保存在浏览器中。推送到 `main` 后，[GitHub Actions](https://github.com/luochang212/ark-reserve/actions/workflows/ci.yml) 检查通过后部署到 GitHub Pages。
 
 ### 架构决策
 
@@ -87,7 +87,7 @@ bun run adr:validate
 
 ## 五、如何贡献
 
-- [报告问题或提出建议](https://github.com/luochang212/doomsday-shopping-list/issues)。计算问题请附情境、人数、天数、生活标准和预期结果，避免公开个人库存备份。
+- [报告问题或提出建议](https://github.com/luochang212/ark-reserve/issues)。计算问题请附情境、人数、天数、生活标准和预期结果，避免公开个人库存备份。
 - 修订物资或食品数据时，请附来源、计量单位和换算依据。运行 `bun run matrix` 更新静态矩阵。
 - 提交代码前运行 `bun run fmt` 和 `bun run check`。涉及界面或离线功能时再运行 `bun run build && bun run smoke`。详见 [AGENTS.md](./AGENTS.md) 和 [架构决策记录](./adr/README.md)。
 
