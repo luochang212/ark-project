@@ -19,7 +19,7 @@ export function useRoute() {
   ] as const;
 }
 export function useOffline() {
-  const [status, set] = useState(location.protocol === "file:" ? "离线文件" : "本地自动保存");
+  const [status, set] = useState("");
   useEffect(() => {
     if (!import.meta.env.PROD || location.protocol === "file:") return;
     const manifest = document.createElement("link");
@@ -32,8 +32,6 @@ export function useOffline() {
     }
     navigator.serviceWorker
       .register("./sw.js", { updateViaCache: "none" })
-      .then(() => navigator.serviceWorker.ready)
-      .then(() => set("离线就绪"))
       .catch(() => set("离线缓存失败"));
   }, []);
   return status;

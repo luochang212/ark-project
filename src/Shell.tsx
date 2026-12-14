@@ -6,7 +6,6 @@ import {
   BookOpen,
   House,
   Utensils,
-  HardDrive,
   Sun,
   Moon,
 } from "lucide-react";
@@ -72,10 +71,7 @@ export function AppHeader({
             );
           })}
         </nav>
-        <small>
-          <HardDrive />
-          {status}
-        </small>
+        {status && <small role="alert">{status}</small>}
         <button
           className="theme-toggle"
           title={dark ? "切换亮色" : "切换暗色"}

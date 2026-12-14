@@ -86,7 +86,8 @@ try {
     const page = await browser.newPage();
     page.setDefaultTimeout(10000);
     await page.goto(server.resolvedUrls.local[0] + "#home");
-    await page.getByText("离线就绪").waitFor();
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    assert.equal(await page.locator(".bar small, .bar .lucide-hard-drive").count(), 0);
     await page.getByLabel("加入首周鲜食").check();
     await page.getByRole("button", { name: "切换暗色" }).click();
     await page.context().setOffline(true);

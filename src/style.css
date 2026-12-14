@@ -216,10 +216,13 @@ button {
   text-align: center;
 }
 .theme-toggle {
-  margin: 12px auto 0;
+  margin: auto auto 0;
   width: 42px;
   height: 38px;
   border: 1px solid #484848;
+}
+.bar small + .theme-toggle {
+  margin-top: 12px;
 }
 .mast button:focus-visible {
   outline-color: var(--signal);
@@ -1114,9 +1117,7 @@ article .current {
   .bar small {
     margin-left: auto;
   }
-  .bar small svg {
-    width: 14px;
-  }
+
   .bar nav {
     z-index: 9;
     position: fixed;
@@ -1140,8 +1141,9 @@ article .current {
   .bar nav .sel:before {
     display: none;
   }
-  .theme-toggle {
-    margin: 0;
+  .theme-toggle,
+  .bar small + .theme-toggle {
+    margin: 0 0 0 auto;
     width: 32px;
     height: 32px;
     border: 0;
