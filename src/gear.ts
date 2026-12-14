@@ -1,4 +1,4 @@
-import type { Item, Plan } from "./model";
+import type { Item, MedicineId, Plan } from "./model";
 
 type Category = "饮水" | "卫生" | "医疗" | "装备" | "精神";
 type Rule = Item["qty"];
@@ -39,9 +39,34 @@ const category =
 const water = category("饮水");
 const hygiene = category("卫生");
 const medical = category("医疗");
+const medicine = (id: MedicineId, name: string, spec: string, fallback: Rule, note: string) =>
+  medical(id, name, spec, "盒", (p) => p.medicineBoxes?.[id] ?? fallback(p), note);
 const gearItem = category("装备");
 const leisure = category("精神");
 export const bucketLiters = 5;
+
+export const emergencySteps = [
+  [
+    "立即呼救",
+    "突发胸痛或胸口压榨感、口角歪斜或一侧无力、说话不清、严重呼吸困难、意识异常或大出血，立即拨打当地急救电话（中国大陆 120）。说清位置、症状和发作时间，听从调度员指引。",
+  ],
+  [
+    "严重过敏",
+    "疑似严重过敏反应，如突发舌喉肿胀、呼吸困难，若本人已获配肾上腺素自动注射器，立即按急救方案使用并呼救。不要等待口服抗过敏药起效。",
+  ],
+  [
+    "严重低血糖",
+    "意识不清或不能安全吞咽时立即呼救，禁止喂糖、喂水或喂药。若已配胰高血糖素且照护者受过培训，按个人方案使用。",
+  ],
+  ["严重外出血", "呼救同时用纱布或干净布持续直接压迫出血处。如有嵌入物，不拔出，压迫其周围。"],
+] as const;
+
+export const personalMedicine = [
+  "逐人记录长期用药、过敏史、余量能用到哪天、续方渠道和紧急联系人。无需用药者备健康信息卡。",
+  "哮喘患者带本人处方指定的缓解吸入器及行动计划。有严重过敏史者与医生确认是否需随身携带肾上腺素自动注射器。",
+  "有低血糖风险者核对血糖仪、试纸、葡萄糖片和已获配的胰高血糖素。使用胰岛素者另核对注射耗材、冷藏要求及断电预案。",
+  "按本人处方准备，不共用。核对有效期和存放位置，确保家人了解急救方案。",
+];
 
 export const gear: Item[] = [
   water(
@@ -205,10 +230,10 @@ export const gear: Item[] = [
   medical(
     "med-plan",
     "个人用药与续方包",
-    "药单、处方及补给计划",
+    "急救药、长期处方与耗材",
     "套",
     each,
-    "逐人向医生核对慢病药物、过敏史、急救药和耗材。按合法处方备药，落实全期续配、冷链及断电预案。无需处方药者备健康信息卡。",
+    personalMedicine.join(""),
   ),
   medical(
     "aid",
@@ -216,15 +241,15 @@ export const gear: Item[] = [
     "含纸质急救手册",
     "套",
     (p) => p.people / 4,
-    "每四人一套。核对无菌敷料、绷带、创可贴、胶带、急救剪及镊子。提前参加正规急救培训。",
+    "每四人一套。把能覆盖较大伤口的无菌敷料、绷带和检查手套放在最易取处，再核对创可贴、胶带、急救剪及镊子。手套和补充敷料从已有库存分装。提前参加正规急救培训。",
   ),
   medical(
     "dressings",
-    "敷料补充包",
+    "伤口护理与敷料",
     "无菌纱布 20 片及胶带",
     "包",
     issued(180),
-    "每人半年一包作余量，受潮、破损或过期即换。严重外伤立即呼救。",
+    "每人半年一包，受潮、破损或过期即换。小擦伤用清洁流动水冲洗后覆盖无菌敷料，无需常规涂抗生素。皮肤红肿或“发炎”要先辨明原因。莫匹罗星软膏（百多邦软膏）是外用抗生素，仅在医药人员确认适用时用于脓疱病等局部细菌感染。红肿扩散、流脓或伴发热尽快就医，严重外伤立即呼救。",
   ),
   medical(
     "exam-gloves",
@@ -242,21 +267,26 @@ export const gear: Item[] = [
     (p) => (p.scene === "plague" ? p.people : Math.ceil(p.people / 4)),
     "平时每四人一支，疫情每人一支。按说明清洁，不混用测量部位。",
   ),
-  medical(
+  medicine(
     "ors",
     "口服补液盐",
-    "独立包装 • 6 袋",
-    "盒",
-    issued(180),
-    "应对腹泻脱水的备用库存。严格按药品说明用规定量安全水冲配。严重脱水、无法饮水或便血立即就医。",
-  ),
-  medical(
-    "otc",
-    "常备非处方药",
-    "药师核对的个人小包",
-    "套",
+    "低渗型（Ⅲ）• 6 袋",
     each,
-    "请药师按病史及禁忌选择退热止痛、抗过敏等用品。保留说明书，避免重复成分，不自行囤用抗生素。",
+    "急性腹泻先补液。考虑同餐或同水源可能多人发病，默认每人一盒起备。按每袋说明用规定量安全水冲配，实际需要随丢失量变化。蒙脱石散不能代替补液。便血、严重脱水或无法饮水立即就医。",
+  ),
+  medicine(
+    "fever-pain",
+    "退热止痛药",
+    "单方对乙酰氨基酚片",
+    home,
+    "成人感冒发烧（发热）不适、常见紧张型头痛或肌肉痛，全家先核对一盒小包装。肝病或长期大量饮酒者先咨询医生。布洛芬片是备选，有胃溃疡史、肾病、脱水或妊娠时勿自行用。不自行叠加或交替用药。散利痛（复方对乙酰氨基酚片Ⅱ）和部分复方感冒药也含对乙酰氨基酚，避免重复。突发剧烈头痛立即急诊。",
+  ),
+  medicine(
+    "antihistamine",
+    "抗过敏药",
+    "氯雷他定或西替利嗪",
+    () => 0,
+    "有过敏性鼻炎或荨麻疹史者按需选备。成人过敏性喷嚏、流清涕或风团瘙痒，可选氯雷他定片或盐酸西替利嗪片，不自行合用。服后困倦勿驾车。突发舌喉肿胀或呼吸困难立即呼叫急救，勿等待口服药起效。",
   ),
   medical(
     "mask",
@@ -554,6 +584,30 @@ export const gearNotes: Record<Plan["scene"], string[]> = {
 
 export const gearSources: [string, string][] = [
   [
+    "北京市政府 · 何时拨打 120",
+    "https://www.beijing.gov.cn/fuwu/bmfw/sy/jrts/202607/t20260713_4759730.html",
+  ],
+  [
+    "美国红十字会 · 严重外出血",
+    "https://www.redcross.org/take-a-class/resources/learn-first-aid/bleeding-life-threatening-external",
+  ],
+  ["英国 NHS · 哮喘行动计划", "https://www.nhs.uk/conditions/asthma/"],
+  ["英国 NHS · 低血糖急救", "https://www.nhs.uk/conditions/low-blood-sugar-hypoglycaemia/"],
+  [
+    "CDC · 低血糖与胰高血糖素",
+    "https://www.cdc.gov/diabetes/treatment/treatment-low-blood-sugar-hypoglycemia.html",
+  ],
+  ["CDC · 应急处方准备", "https://www.cdc.gov/prepare-your-health/take-action/prescriptions.html"],
+  ["中国原发性头痛入户调查", "https://pubmed.ncbi.nlm.nih.gov/22590713/"],
+  ["中国社区急性胃肠炎调查", "https://pmc.ncbi.nlm.nih.gov/articles/PMC10165855/"],
+  ["中国成人过敏性鼻炎调查", "https://pubmed.ncbi.nlm.nih.gov/37008533/"],
+  ["中国成人高血压调查", "https://pubmed.ncbi.nlm.nih.gov/36631148/"],
+  ["吉林体检人群感冒调查", "https://pubmed.ncbi.nlm.nih.gov/29486739/"],
+  ["CDC · 普通感冒处理", "https://www.cdc.gov/common-cold/treatment/"],
+  ["NICE · 头痛处理", "https://www.nice.org.uk/guidance/cg150/chapter/Recommendations"],
+  ["英国 NHS · 成人布洛芬", "https://www.nhs.uk/medicines/ibuprofen-for-adults/"],
+  ["IDSA · 感染性腹泻与补液", "https://www.idsociety.org/practice-guideline/infectious-diarrhea"],
+  [
     "WHO · 压力与日常心理支持",
     "https://www.who.int/en/news-room/questions-and-answers/item/stress",
   ],
@@ -573,6 +627,29 @@ export const gearSources: [string, string][] = [
   [
     "ADA · 牙刷更换与口腔护理",
     "https://www.ada.org/resources/ada-library/oral-health-topics/toothbrushes/",
+  ],
+  [
+    "吉林省药监局 · 家庭常备药",
+    "https://mpa.jl.gov.cn/gzfw/kpzs/ypaqzs/twzs2/202407/t20240702_8928587.html",
+  ],
+  [
+    "北京市政府 · 退热药与复方感冒药",
+    "https://www.beijing.gov.cn/fuwu/bmfw/sy/jrts/202611/t20261101_4926963.html",
+  ],
+  ["中国医药信息查询平台 · 散利痛", "https://www.dayi.org.cn/drug/1157779"],
+  ["中国医药信息查询平台 · 百多邦软膏", "https://m.dayi.org.cn/qa/333759.html"],
+  [
+    "美国皮肤科学会 · 小伤口护理",
+    "https://www.aad.org/public/everyday-care/injured-skin/burns/treat-minor-cuts",
+  ],
+  [
+    "英国 NHS · 氯雷他定",
+    "https://www.nhs.uk/medicines/loratadine/common-questions-about-loratadine/",
+  ],
+  ["英国 NHS · 严重过敏反应", "https://www.nhs.uk/conditions/anaphylaxis/"],
+  [
+    "湛江市市场监管局 · 腹泻用药",
+    "https://zjamr.zhanjiang.gov.cn/zwdt/xwfbt/content/post_1839093.html",
   ],
   ["WHO · 腹泻与补液", "https://www.who.int/en/news-room/fact-sheets/detail/diarrhoeal-disease"],
   [

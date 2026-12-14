@@ -170,6 +170,7 @@ try {
     page.once("dialog", (dialog) => dialog.accept());
     const legacy = JSON.parse(await readFile(await file.path(), "utf8"));
     legacy.stock.rain = 2;
+    legacy.stock.otc = 1;
     await page.locator("input[type=file]").setInputFiles({
       name: "legacy.json",
       mimeType: "application/json",
@@ -185,6 +186,25 @@ try {
     ]);
     assert.equal(JSON.parse(await readFile(await restored.path(), "utf8")).stock.rain, 2);
     const click = (name) => page.getByRole("button", { name, exact: true }).first().click();
+    await click("生存指南");
+    await page
+      .locator(".guide .emergency-card")
+      .getByText(/中国大陆 120/)
+      .first()
+      .waitFor();
+    await page.emulateMedia({ media: "print" });
+    assert(await page.locator(".paper .emergency-card").isVisible());
+    await page.emulateMedia({ media: "screen" });
+    const allergy = page.getByRole("button", { name: /抗过敏药.*目标/ });
+    await allergy.click();
+    await page.getByText(/旧清单登记了/).waitFor();
+    await click("增加抗过敏药目标");
+    await page.keyboard.press("Escape");
+    await page.reload();
+    await page.getByRole("button", { name: /抗过敏药.*目标 1 盒.*已有 0 盒/ }).click();
+    await click("恢复默认目标");
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: /抗过敏药.*目标 0 盒/ }).waitFor();
     await click("采购清单");
     assert.equal(await page.getByLabel("天数", { exact: true }).inputValue(), "180");
     await page.locator(".line button").first().click();

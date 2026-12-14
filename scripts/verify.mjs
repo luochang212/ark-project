@@ -44,6 +44,17 @@ for (const [mode, packs] of Object.entries({
     const plan = switchMode({ ...custom, kcal: 2500, level }, mode);
     const active = catalog.filter((i) => amount(i, plan) > 0);
     for (const id of requiredIds) assert.equal(active.filter((i) => i.id === id).length, 1, id);
+    for (const [id, expected] of [
+      ["fever-pain", 1],
+      ["ors", 3],
+      ["antihistamine", 0],
+    ]) {
+      const medicine = catalog.find((i) => i.id === id);
+      assert.equal(medicine.unit, "盒");
+      assert.equal(amount(medicine, { ...plan, people: 3, days: 365 }), expected);
+      for (const target of [0, 2])
+        assert.equal(amount(medicine, { ...plan, medicineBoxes: { [id]: target } }), target);
+    }
     const has = (id) => active.some((i) => i.id === id);
     assert.equal(has("floss"), level >= 1);
     assert.equal(has("linen"), level >= 1);
@@ -171,6 +182,20 @@ assert(valid({ ...archive, version: 1 }));
 for (const version of [0, 2, null, "1"]) assert(!valid({ ...archive, version }));
 // 目录变更后旧库存键必须继续可读，且不计入任何物资。
 assert(valid({ ...archive, stock: { rice: 2, "retired-item": 3 } }));
+assert(valid({ ...archive, stock: { otc: 2 } }));
+assert(valid({ ...archive, p: { ...custom, medicineBoxes: { ors: 0, antihistamine: 2 } } }));
+for (const medicineBoxes of [
+  null,
+  [],
+  false,
+  { unknown: 1 },
+  { ors: -1 },
+  { ors: 1.5 },
+  { ors: "1" },
+  { ors: 10000000 },
+])
+  assert(!valid({ ...archive, p: { ...custom, medicineBoxes } }));
+assert(!catalog.some((i) => i.id === "otc"));
 assert(!valid({ ...archive, stock: { rice: 2.5 } }));
 assert(!valid({ ...archive, stock: { rice: -1 } }));
 assert(!valid({ ...archive, stock: [] }));

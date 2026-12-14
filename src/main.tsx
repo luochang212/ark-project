@@ -26,10 +26,24 @@ import {
   macroPercent,
   ledger,
 } from "./planner";
-import type { Plan, Item } from "./model";
+import { medicineIds, type Plan, type Item } from "./model";
 import { foodNotes, foodSources } from "./food";
-import { bucketLiters, gearNotes, gearSources } from "./gear";
+import { bucketLiters, emergencySteps, personalMedicine, gearNotes, gearSources } from "./gear";
 import "./style.css";
+
+function EmergencyCard() {
+  return (
+    <section className="emergency-card">
+      <h3>急救速查 · 中国大陆 120</h3>
+      {emergencySteps.map(([title, text]) => (
+        <p key={title}>
+          <strong>{title}　</strong>
+          {text}
+        </p>
+      ))}
+    </section>
+  );
+}
 
 const key = "ark-v1";
 function persist(p: Plan, stock: Record<string, number>) {
@@ -104,6 +118,7 @@ function App() {
     sceneName = p.combined ? "综合" : names[s],
     plan = useMemo(() => calculate(p), [p]);
   const { active, need, n, water } = plan;
+  const medicineId = medicineIds.find((id) => id === item?.id);
   const percentages = macroPercent(n);
   const inventory = useMemo(() => ledger(plan, stock), [plan, stock]);
   const { have, missing } = inventory;
@@ -378,6 +393,7 @@ function App() {
         ) : (
           <section className="article guide">
             <h2>{sceneName} · 出发前核对</h2>
+            <EmergencyCard />
             <p>
               先确认道路开放、目的地安全和官方避险指令。若要求就地避险或出行危险，暂停采购。联系家人约定会合点和报平安时间，备好证件、现金、处方与纸质地图。
             </p>
@@ -424,6 +440,7 @@ function App() {
                       "carry",
                       "clothes",
                       "med-plan",
+                      "ors",
                       "docs",
                       "aid",
                       "radio",
@@ -465,6 +482,51 @@ function App() {
                 </p>
               </div>
             </div>
+            <h3>成人家庭药箱 · 先核对个人处方</h3>
+            {personalMedicine.map((text) => (
+              <p key={text}>{text}</p>
+            ))}
+            <h3>常见症状 · 按需备药</h3>
+            <p>
+              以下盒数仅作起点，不代表全期用量。按家庭人数、实际包装、既往用量和补给间隔调整。点药名修改全家目标，设为
+              0 即从采购清单移除，已有库存保留。
+            </p>
+            <p>
+              按说明书用药，保留原包装并检查有效期。孕哺期、有慢病或正在服药，先请医生或药师核对禁忌与相互作用。
+            </p>
+            {medicineIds.map((id) => {
+              const i = catalog.find((entry) => entry.id === id)!;
+              return (
+                <div key={id}>
+                  <button className="detail" onClick={() => show(i)}>
+                    {i.name}
+                    <span>
+                      目标 {need(i)} 盒 · 已有 {have(i)} 盒 ›
+                    </span>
+                  </button>
+                  <p>{i.note}</p>
+                </div>
+              );
+            })}
+            <p>
+              <strong>小伤口与皮肤感染　</strong>
+              {catalog.find((i) => i.id === "dressings")!.note}
+            </p>
+            <details className="sources">
+              <summary>为什么这样选药？</summary>
+              <p>
+                中国成人入户调查中，18–65 岁人群一年内原发性头痛患病率为
+                23.8%。普通感冒也可出现发热和疼痛，优先核对一种单方药。高温暴露后意识异常应立即呼救并降温，不能等退热药起效。
+              </p>
+              <p>
+                中国社区调查中，25–44 岁人群急性胃肠炎约每人每年 0.30 次，45–64 岁约 0.23
+                次。断水时补液和安全水尤其重要。2018–2019 年中国成人过敏性鼻炎症状患病率为
+                8.1%，是否备药更取决于个人病史和季节。
+              </p>
+              <p>
+                这些调查的年龄和观察期不同，不能直接推算个人在灾害中的发病概率或用药盒数。下方研究依据列出原始资料。
+              </p>
+            </details>
             <details className="sources">
               <summary>研究依据 · 联网访问</summary>
               {[
@@ -501,7 +563,45 @@ function App() {
             </div>
             <h2 id="item-name">{item.name}</h2>
             {item.cat} · {item.spec}
+            {stock.otc > 0 && ["fever-pain", "antihistamine"].includes(item.id) && (
+              <p>
+                旧清单登记了 {stock.otc}{" "}
+                套常备非处方药。请按实物分别登记退热止痛药和抗过敏药，旧套数未自动折算。
+              </p>
+            )}
             <p>{item.note}</p>
+            {medicineId && (
+              <>
+                <label>
+                  全家目标（盒）
+                  <Counter
+                    value={need(item)}
+                    min={0}
+                    max={9999999}
+                    label={item.name + "目标"}
+                    on={(value) => {
+                      set({ ...p, medicineBoxes: { ...p.medicineBoxes, [medicineId]: value } });
+                    }}
+                  />
+                </label>
+                {p.medicineBoxes?.[medicineId] !== undefined && (
+                  <button
+                    className="detail"
+                    onClick={() => {
+                      const medicineBoxes = { ...p.medicineBoxes };
+                      delete medicineBoxes[medicineId];
+                      set({ ...p, medicineBoxes });
+                    }}
+                  >
+                    恢复默认目标
+                  </button>
+                )}
+                <p>
+                  手动目标跨情境固定，人数和天数改变时请复核。设为 0
+                  后，可在生存指南或搜索中重新添加。
+                </p>
+              </>
+            )}
             <label>
               已有库存（{item.unit}）
               <Counter
@@ -557,6 +657,11 @@ function App() {
         <h2>
           {sceneName} · {p.people} 人 · {p.days} 天 · {levels[p.level]} · {p.kcal} kcal/人/天
         </h2>
+        <EmergencyCard />
+        <p>
+          急救地址 __________________　紧急联系人及电话 __________________　急救药存放处
+          __________________
+        </p>
         {active.map((i) => (
           <div key={i.id}>
             □ {i.name}（{i.spec}） 需 {need(i)}，已有 {have(i)}，待购 {missing(i)} {i.unit}

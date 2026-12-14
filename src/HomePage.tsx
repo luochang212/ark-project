@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Download, Upload, ChevronRight } from "lucide-react";
 import { tasks } from "./home";
 import { amount, catalog, scenes, modes } from "./planner";
-import type { Item, Plan } from "./model";
+import { medicineIds, type Item, type Plan } from "./model";
 type Data = { version?: number; p: Plan; stock: Record<string, number> };
 const range = (x: number, min: number, max: number) => Number.isInteger(x) && x >= min && x <= max;
 export function valid(data: Data) {
@@ -22,6 +22,13 @@ export function valid(data: Data) {
         !Array.isArray(p.targets) &&
         Object.entries(p.targets).every(
           ([k, v]) => modes.some((mode) => mode === k) && range(v, 1800, 3500),
+        ))) &&
+    (p.medicineBoxes === undefined ||
+      (p.medicineBoxes !== null &&
+        typeof p.medicineBoxes === "object" &&
+        !Array.isArray(p.medicineBoxes) &&
+        Object.entries(p.medicineBoxes).every(
+          ([id, n]) => medicineIds.some((key) => key === id) && range(n, 0, 9999999),
         ))) &&
     range(p.people, 1, 50) &&
     range(p.days, 1, 730) &&

@@ -1,4 +1,7 @@
+export const medicineIds = ["fever-pain", "ors", "antihistamine"] as const;
+export type MedicineId = (typeof medicineIds)[number];
 export type Plan = {
+  medicineBoxes?: Partial<Record<MedicineId, number>>;
   targets?: Partial<Record<Plan["scene"] | "combined", number>>;
   combined?: boolean;
   weights?: Record<string, number>;
