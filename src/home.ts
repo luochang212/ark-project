@@ -31,7 +31,6 @@ export const home = [
     (p) => p.people / 3,
     "先核对老家插座和线材，检查额定负载与完好程度。",
   ),
-  supply("rain", "折叠雨伞", "便携", "把", each, "雨天装卸与日常取水，已有雨衣可替代。"),
   supply("cutting", "分色菜板", "生熟分用", "套", shared, "与已有锅具分开核对，使用后洗净晾干。"),
   supply(
     "pouch",
@@ -112,7 +111,7 @@ export const home = [
   ),
 ];
 export const tasks = [
-  ["出门前", ["carry", "docs", "bag", "rain", "power", "adapter", "med-plan"]],
+  ["出门前", ["carry", "docs", "bag", "clothes", "power", "adapter", "med-plan"]],
   [
     "开火与分装",
     ["water", "kettle", "cook", "energy", "cutting", "storage", "pouch", "cloth", "seasoning"],

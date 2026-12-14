@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { preview } from "vite";
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
@@ -99,9 +100,22 @@ try {
     ]);
     await page.getByLabel("加入首周鲜食").uncheck();
     page.once("dialog", (dialog) => dialog.accept());
-    await page.locator("input[type=file]").setInputFiles(await file.path());
+    const legacy = JSON.parse(await readFile(await file.path(), "utf8"));
+    legacy.stock.rain = 2;
+    await page.locator("input[type=file]").setInputFiles({
+      name: "legacy.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(legacy)),
+    });
     await page.getByText("已恢复备份").waitFor();
     assert(await page.getByLabel("加入首周鲜食").isChecked());
+    await page.getByRole("button", { name: /换洗衣物与雨具.*缺 1/ }).waitFor();
+    assert.equal(await page.getByText("折叠雨伞").count(), 0);
+    const [restored] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByText("下载备份").click(),
+    ]);
+    assert.equal(JSON.parse(await readFile(await restored.path(), "utf8")).stock.rain, 2);
     const click = (name) => page.getByRole("button", { name, exact: true }).first().click();
     await click("采购清单");
     assert.equal(await page.getByLabel("天数", { exact: true }).inputValue(), "180");

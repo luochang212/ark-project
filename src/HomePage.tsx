@@ -30,7 +30,8 @@ function valid(data: Data) {
     typeof stock === "object" &&
     !Array.isArray(stock) &&
     Object.entries(stock).every(
-      ([id, n]) => catalog.some((i) => i.id === id) && range(n, 0, 9999999),
+      // Old backups count umbrellas separately. Keep them without crediting a full clothing kit.
+      ([id, n]) => (id === "rain" || catalog.some((i) => i.id === id)) && range(n, 0, 9999999),
     )
   );
 }

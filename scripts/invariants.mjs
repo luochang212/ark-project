@@ -1,0 +1,139 @@
+// Bounded verification against integer specifications, independent of the qty functions.
+import assert from "node:assert/strict";
+import { amount, calculate, catalog, ledger, macroPercent, modes, scenes } from "../src/planner.ts";
+import { tasks } from "../src/home.ts";
+import { families, shares } from "../src/ration.ts";
+import { calendar, meals } from "../src/menu.ts";
+
+const items = Object.fromEntries(catalog.map((i) => [i.id, i]));
+assert(!items.rain);
+for (const [, ids] of tasks) for (const id of ids) assert(Object.hasOwn(items, id), id);
+
+// In these bounds all products are exact integers below Number.MAX_SAFE_INTEGER.
+// Both inequalities are necessary: enough stock AND one fewer package would be insufficient.
+function covers(id, p, required, size) {
+  const n = amount(items[id], p);
+  if (!(Number.isSafeInteger(n) && n >= 0 && n * size >= required && (n - 1) * size < required))
+    assert.fail(JSON.stringify({ id, p, n, required, size }));
+}
+const plan = (mode, people, days, kcal, level = 1) => ({
+  scene: mode === "combined" ? "cold" : mode,
+  combined: mode === "combined",
+  people,
+  days,
+  kcal,
+  level,
+});
+let checked = 0;
+for (const mode of modes)
+  for (let people = 1; people <= 50; people++)
+    for (let days = 1; days <= 730; days++) {
+      const p = plan(mode, people, days, 2500);
+      const liters = mode === "heat" || mode === "combined" ? 6 : 4;
+      covers("water", p, liters * people * days, 5);
+      covers("purification", p, liters * people * Math.min(days, 14), 50);
+      covers("iodized-salt", p, 2 * people * days, 250);
+      covers("cook", p, people, 4);
+      covers("clothes", p, people, 1);
+      covers("bags", p, Math.floor((people + 2) / 3) * days, 30);
+      for (const [id, period] of [
+        ["brush", 90],
+        ["paste", 60],
+        ["floss", 100],
+      ]) {
+        assert.equal(amount(items[id], p), people * (1 + Math.floor((days - 1) / period)), id);
+      }
+      checked++;
+    }
+console.log(checked, "mode / people / days combinations checked");
+
+// All longer horizons collapse to the same capped reserve duration.
+let reserves = 0;
+for (const mode of modes)
+  for (let people = 1; people <= 50; people++)
+    for (let days = 1; days <= 8; days++) {
+      const p = plan(mode, people, days, 1800);
+      const duration = Math.min(days, mode === "combined" || mode === "war" ? 7 : 3);
+      for (; p.kcal <= 3500; p.kcal++) {
+        covers("crackers", p, duration * people * p.kcal, 450);
+        reserves++;
+      }
+    }
+console.log(reserves, "reserve budgets checked");
+
+const seeds = [1, 2, 3, 6, 7, 8, 13, 14, 15, 30, 59, 90, 179, 180, 181, 365, 730];
+let menus = 0;
+for (const mode of modes)
+  for (const level of [0, 1, 2])
+    for (const [j, days] of seeds.entries()) {
+      const p = plan(
+        mode,
+        [1, 2, 7, 50][j % 4],
+        days,
+        [1800, 1801, 2100, 2499, 2500, 3500][j % 6],
+        level,
+      );
+      p.fresh = j % 2 === 0;
+      // Exercise every replacement as a sole choice as well as uneven mixes.
+      p.weights = {};
+      for (const [base, ids] of Object.entries(families)) {
+        const index = (j + level * seeds.length) % ids.length;
+        p.weights[ids[index]] = 1;
+        if (mode === "combined") p.weights[ids[(index + 1) % ids.length]] = 99;
+        const weights = shares(p, base);
+        assert(Math.abs(Object.values(weights).reduce((a, b) => a + b, 0) - 1) < 1e-12);
+      }
+      const result = calculate(p);
+      const { need, n } = result;
+      const pct = macroPercent(n);
+      assert.equal(
+        pct.reduce((sum, x) => sum + Math.round(10 * x), 0),
+        1000,
+      );
+      const energy = [4 * n[1], 9 * n[2], 4 * n[3]];
+      for (const [k, x] of pct.entries())
+        assert(Math.abs(x - (100 * energy[k]) / energy.reduce((a, b) => a + b)) < 0.100001);
+      const stock = {};
+      const { missing } = ledger(result, stock);
+      for (const i of catalog) {
+        if (p.combined && !i.nut)
+          assert.equal(
+            need(i),
+            Math.max(...scenes.map((scene) => amount(i, { ...p, scene, combined: false }))),
+            i.id,
+          );
+        for (const v of [0, Math.max(0, need(i) - 1), need(i), need(i) + 1]) {
+          stock[i.id] = v;
+          assert.equal(v + missing(i), Math.max(v, need(i)), i.id);
+        }
+      }
+      if (p.combined || mode === "heat") assert.equal(need(items.cocoa), 0);
+      assert.equal(need(items.apple), p.fresh ? p.people * Math.min(7, days) : 0);
+      const sum = [0, 0, 0, 0, 0],
+        grams = {};
+      const schedule = calendar(p);
+      for (const [d, parts] of schedule.days.entries()) {
+        let kcal = 0;
+        for (const dish of meals(parts, d + 1))
+          for (const { item, g } of dish.ingredients) {
+            assert(g > 0 && Number.isFinite(g) && need(item) > 0, item.id);
+            grams[item.id] = (grams[item.id] ?? 0) + g;
+            const packs = g / item.grams;
+            kcal += packs * item.nut[0];
+            for (let k = 0; k < 5; k++) sum[k] += packs * item.nut[k];
+          }
+        assert(Math.abs(kcal - p.people * p.kcal) < 1e-4, JSON.stringify({ p, d, kcal }));
+        menus++;
+      }
+      for (const i of catalog.filter((item) => item.nut)) {
+        const used = grams[i.id] ?? 0;
+        const surplus = need(i) * i.grams - used;
+        assert(
+          surplus >= -1e-5 && surplus < i.grams - 1e-5,
+          JSON.stringify({ p, id: i.id, surplus }),
+        );
+        if (i.unit === "罐") assert(Math.abs(surplus) < 1e-5);
+      }
+      for (let k = 0; k < 5; k++) assert(Math.abs(sum[k] / days / p.people - n[k]) < 1e-6);
+    }
+console.log(menus, "substituted daily menus balanced against all five nutrient totals");

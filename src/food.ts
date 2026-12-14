@@ -130,7 +130,7 @@ const staples: Recipe[] = [
     grams: 100,
     nutrients: [598, 8, 43, 46, 11],
     daily: (p) => (p.level === 2 && !p.combined && p.scene !== "heat" ? 10 : 0),
-    note: "优渥档每日约 10 g，按热量替换部分大米。高温环境易融化，极热方案取消。",
+    note: "优渥档每日约 10 g，按热量替换部分大米。高温环境易融化，极热与综合方案取消。",
   },
   {
     id: "raisins",
@@ -197,7 +197,7 @@ export const food: Item[] = [
     spec: "100 g · 450 kcal",
     unit: "包",
     qty: (p) => (Math.min(p.days, p.scene === "war" ? 7 : 3) * p.people * p.kcal) / 450,
-    note: "断炊机动储备，战争情境按 7 天、其余按 3 天等热量另备，不计入日常营养。搭配安全水和即食罐头，尽快恢复多样膳食。",
+    note: "断炊机动储备，战争与综合方案按 7 天、其余按 3 天等热量另备，最多按计划天数计算，不计入日常营养。搭配安全水和即食罐头，尽快恢复多样膳食。",
   },
   {
     id: "tea-leaves",

@@ -1,4 +1,5 @@
 #!/bin/sh
 set -eu
+bun run adr:validate
 bun run fmt:check
 bun run lint

@@ -1,46 +1,100 @@
-# 方舟储备
+<div align="center">
+  <img src="./public/icon-192.png" width="76" alt="" />
+  <h1>方舟储备</h1>
+  <p>家庭应急物资规划工具 · 从 180 天的采购清单，到每一天的三餐</p>
+  <a href="https://github.com/luochang212/doomsday-shopping-list/stargazers"><img src="https://img.shields.io/github/stars/luochang212/doomsday-shopping-list?style=flat&logo=github" alt="GitHub Stars" /></a>
+  <a href="https://github.com/luochang212/doomsday-shopping-list/forks"><img src="https://img.shields.io/github/forks/luochang212/doomsday-shopping-list?style=flat&logo=github" alt="GitHub Forks" /></a>
+  <a href="https://github.com/luochang212/doomsday-shopping-list/actions/workflows/ci.yml"><img src="https://github.com/luochang212/doomsday-shopping-list/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
+  <a href="https://www.luochang.ink/doomsday-shopping-list/"><img src="https://img.shields.io/badge/PWA-Offline%20Ready-f5da00?style=flat&logo=pwa" alt="支持离线使用" /></a>
+  <p><strong><a href="https://www.luochang.ink/doomsday-shopping-list/">打开应用</a></strong>　·　<a href="./plans-180.csv">180 天需求矩阵</a>　·　<a href="#三离线使用与备份">离线使用</a>　·　<a href="https://github.com/luochang212/doomsday-shopping-list/issues">反馈问题</a></p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./img/inventory-dark.png" />
+    <img src="./img/inventory-light.png" width="100%" alt="方舟储备采购清单，展示情境、人数、天数、生活标准和各物资的需求、已有与待购数量" />
+  </picture>
+</div>
 
-[打开应用](https://www.luochang.ink/doomsday-shopping-list/) · [查看 180 天需求矩阵](plans-180.csv) · [反馈问题](https://github.com/luochang212/doomsday-shopping-list/issues)
+## 一、从家里已有的物资开始
 
-可离线使用的家庭应急物资规划工具。按极寒、极热、瘟疫、战争或综合方案生成采购清单，联动库存、营养分析与每日餐单，默认规划 180 天。
+假设家里还有两袋 5 kg 的大米。选好人数和天数，在「采购清单」搜索大米，点开物资，填入已有库存 **2 袋**。如果方案需要 6 袋，待购就是 **4 袋**。换成极热或综合方案，库存仍是 2 袋，应用会重新计算缺口。
 
-## 开始使用
+| 想解决的问题 | 打开页面 | 可以做什么 |
+| --- | --- | --- |
+| 家里已经有什么？ | 居家盘点 | 按出门、开火、换洗和断网生活核对物资，按需加入首周鲜食 |
+| 还要买多少？ | 采购清单 | 选择情境、人数、天数和生活标准，对照五种方案的三档用量 |
+| 不吃某种食物怎么办？ | 营养分析 | 查看营养素，排除、锁定或按热量份数替换食品 |
+| 哪一天会吃完？ | 每日餐单 | 按天查看搭配，从已有库存或全部备齐两种起点推演消耗 |
+| 出发前还缺什么条件？ | 生存指南 | 核对首车物资、分阶段用水、运输和储备条件 |
 
-- **在线使用**　首次联网打开后，等界面显示「离线就绪」即可断网使用。支持通过浏览器安装到设备。
-- **独立离线文件**　在项目根目录运行 `bun install --frozen-lockfile` 和 `bun run build`，将生成的 `dist/index.html` 单独复制到目标设备，用 Chrome 打开。文件包含界面、食物成分、规则和参考资料摘要，外部链接仍需联网。
-- **跨设备迁移**　在「居家盘点」下载 JSON 备份，再到目标设备恢复。网页版和独立文件的库存分别保存。
-- **查阅矩阵**　CSV 按 1 名成人、180 天列出 5 种方案与 3 档生活标准的需求量。0 表示该方案未列入。
+设计参考了 [2022 年上海居家物资清单](https://www.luochang.ink/posts/inventory_list/)。实际出行前请核对当地官方指令、路线、住处和水电条件。无法安全出行时暂停采购。
 
-## 采购流程
+## 二、清单如何计算
 
-1. 先核对官方指令、路线、住处和水电条件。在生存指南查看首车清单和分阶段水量，不能安全出行时暂停采购。
-2. 选择情境、人数、天数和生活标准。在营养分析按成人平均需求修改热量。首次选择使用默认热量，切回时保留上次调整。
-3. 搜索名称、规格或备注。点物资查看四种情境和综合方案的三档用量，填写已有整包装数。勾选表示整项备齐，本次勾选可撤回并恢复原数量，手动登记或重载后的库存请在详情中修改。调整计划后会重新计算缺口。
-4. 在「居家盘点」按出门、开火、换洗和断网生活核对已有物品，另可启用最多 7 天的鲜食。参考[居家物资清单](https://www.luochang.ink/posts/inventory_list/)。在此页下载和恢复 JSON 备份。离线文件和网页的库存相互独立。
-5. 通过清单右上角的「⋯」导出或打印当前方案的全量清单，忽略界面筛选。浏览器本地库存与文件路径、浏览器配置有关，移动文件、使用隐私模式或清除数据可能丢失。CSV 仅供留档，没有自动恢复。切勿把医疗保障、能源等项目简单视为普通商品。
+**选情境。** 极寒、极热、瘟疫、战争可以单独规划。综合方案按四种情境择一发生准备，共用一套常规口粮，默认每人每天 2,500 千卡。用水、断炊口粮和其他物资逐项取最高需求。各情境分别记住热量目标，共享库存与食物替换偏好。
 
-## 从采购到餐桌
+**换食物。** 在「营养分析 → 替换与配比」中，同组食品的份数设为 3 和 1，分别获得该组 75% 和 25% 的热量。锁定可阻止自动更换。自动优化比较单品与等热量双品组合，价格、体积与用电量使用示例参数，应用前请核对超限提示。排除单品仍需检查其他食品的过敏原。
 
-- 选择「综合」可按四种情境择一发生来备货。默认采用 2,500 千卡的通用餐单，每种情境独立保留热量设置。应急口粮、用水与其他保障按单项最大需求准备，专项装备取并集。情境切换保留用户的替换与排除偏好。
-- 「营养分析 → 替换与配比」用热量份数分配谷物、面食、干豆、坚果、植物油和果干。例如份数 3 和 1 表示分配本组热量的 75% 和 25%。可只选、排除或锁定。锁定仅阻止自动更换。自动优化逐组比较单品和等热量双品组合，价格、体积与用电量均为示例参数。查看超限提示后再应用。排除单一食品不能排除其他食品中的同类过敏原。
-- 「每日餐单」按周和天浏览。默认展示每人用量，消耗明细按全家计算。点食材查看营养和其他使用日。期初按需求备齐或采用现有库存，累计消耗按未舍入的克数计算。仅模拟，浏览不会扣减库存。修改计划会重新生成整个周期，不能当作已发生的饮食记录。
-- [USDA FoodData Central](https://fdc.nal.usda.gov/download-datasets/) 的 SR Legacy 数据摘录存于 src/nutri-data.json，保留 FDC 编号和缺失值。食物成分库和常温配给候选范围不同。原有配给按示例包装估算，新增候选采用成分表。矿物质与维 C 采用同类食物作参考，混合蔬菜以冻干红甜椒作近似，未计烹调损耗、调味和补充品，实际须按商品复核。
+**看消耗。** 餐单默认展示每人用量，消耗明细按全家计算。食材按实际克数累计，采购按整包装向上取整。浏览餐单不会扣减库存，修改方案会重新推演整个周期。压缩饼干另作断炊储备。
 
-## 本地预览与主题
+**核库存。** 勾选表示备齐，撤销本次勾选可恢复原数量。手动登记或重载后的库存请在物资详情中修改。清单右上角「⋯」可导出或打印完整方案，忽略当前筛选。
 
-执行 `bun run build && bun run preview --host 127.0.0.1`，使用终端列出的本地地址。开发时可用 `bun run dev` 启动支持 React Fast Refresh 的开发服务。预览服务只分发静态文件，业务数据保存在浏览器。
+## 三、离线使用与备份
+
+| 使用方式 | 操作 |
+| --- | --- |
+| 网页与安装版 | 首次联网[打开应用](https://www.luochang.ink/doomsday-shopping-list/)，等到「离线就绪」再断网。支持安装的浏览器可将应用添加到设备。 |
+| 独立 HTML | 按下方步骤构建，将 `dist/index.html` 单独复制到目标设备，用 Chrome 打开。界面、物资规则和食物成分已内置，外部参考链接需联网。 |
+| 备份与迁移 | 在「居家盘点」下载 JSON 备份，在目标设备恢复。网页与独立文件各自保存数据。清理浏览器、移动文件或使用隐私模式可能丢失库存。 |
+| 静态查阅 | [需求矩阵](./plans-180.csv) 按 1 名成人、180 天生成，覆盖 5 种方案 × 3 档生活标准。0 表示该方案未列入。CSV 仅供查阅，恢复方案请使用 JSON。 |
+
+## 四、本地开发
+
+准备 Bun 1.3.14 和 Node.js 24。浏览器测试使用本机 Chrome。
+
+```sh
+git clone https://github.com/luochang212/doomsday-shopping-list.git
+cd doomsday-shopping-list
+bun install --frozen-lockfile
+bun run dev
+```
+
+生成独立文件并预览生产版本，在项目根目录执行
+
+```sh
+bun run build
+bun run preview --host 127.0.0.1
+```
+
+应用使用 React、TypeScript、Vite 和 Tailwind CSS。开发与预览服务只提供前端资源，计划和库存保存在浏览器中。推送到 `main` 后，[GitHub Actions](https://github.com/luochang212/doomsday-shopping-list/actions/workflows/ci.yml) 检查通过后部署到 GitHub Pages。
+
+### 架构决策
+
+仓库已初始化 [ADR Kit](https://github.com/luochang212/adr-kit)。安装依赖后可直接查询，首次使用代理工作流时运行 `bun run adr:setup` 生成本地技能。
+
+```sh
+bun run adrkit list
+bun run adrkit relevant src/useWeb.ts
+bun run adrkit show 1
+bun run adr:validate
+```
+
+`bun run check` 和 CI 均包含决策记录校验。可运行 `bun run hooks:install` 在本地提交前自动检查。
+
+### 数值校验
+
+运行 `bun run test` 可单独复核计算。[餐单测试](./scripts/verify.mjs) 检查逐餐分配和全期消耗。[边界与守恒检查](./scripts/invariants.mjs) 从独立的整数规格检验包装是否够用、少一包是否不足，并逐道菜反算营养与库存。供能比例按三大营养素每克 4、9、4 千卡折算后归一化，[通用折算值和食物特定能量值可能有差异](https://fdc.nal.usda.gov/Foundation_Foods_Documentation/)。
+
+用水等九项规则遍历五种方案、1–50 人、1–730 天。断炊口粮另测 1,800–3,500 千卡和 1–8 天，覆盖 3 天及 7 天上限两侧。食材替换采用组合样例。校验范围限于软件规则，不代表长期营养、实际保质期或所有家庭的需求均已验证。
+
+## 五、如何贡献
+
+- [报告问题或提出建议](https://github.com/luochang212/doomsday-shopping-list/issues)。计算问题请附情境、人数、天数、生活标准和预期结果，避免公开个人库存备份。
+- 修订物资或食品数据时，请附来源、计量单位和换算依据。运行 `bun run matrix` 更新静态矩阵。
+- 提交代码前运行 `bun run fmt` 和 `bun run check`。涉及界面或离线功能时再运行 `bun run build && bun run smoke`。详见 [AGENTS.md](./AGENTS.md) 和 [架构决策记录](./adr/README.md)。
+
+## 六、数据来源与致谢
+
+[USDA FoodData Central](https://fdc.nal.usda.gov/download-datasets/) 的 SR Legacy 数据摘录存于 [成分数据表](./src/nutri-data.json)，保留 FDC 编号和缺失值。食物成分库和常温配给候选范围不同。原有配给按示例包装估算，新增候选采用成分表。矿物质与维 C 采用同类食物作参考，混合蔬菜以冻干红甜椒作近似，未计烹调损耗、调味和补充品，实际须按商品复核。
+
+营养数值用于规划，特殊饮食、处方药与供暖负荷需要另行核实。
 
 导航栏可切换纸白与烟黑主题。界面使用 [Endfield UI](https://github.com/icaruszezen/endfield-ui) 的 React 组件、设计令牌和纹理，采用 Tailwind CSS 4 的 Vite 插件按需生成样式。项目未使用 Game 入口和游戏素材。Endfield UI 为非官方项目，组件采用 MIT 许可，署名及许可随离线 HTML 分发。
-
-## 维护
-
-使用 Bun 1.3.14 和 Node 24。执行 `bun install --frozen-lockfile`，再运行 `bun run dev`。可用 `bun run hooks:install` 启用提交前检查。
-
-- `bun run fmt` 格式化，`bun run check` 检查格式、静态规则、类型和计划。架构决策见 adr/，可用 `adrkit list` 浏览。
-- `bun run matrix` 更新静态矩阵，默认关闭首周鲜食。
-- `bun run build` 构建 dist/，`bun run preview` 本地预览，`bun run smoke` 用 Chrome 验证离线文件和网站。推送 main 后 GitHub Actions 检查通过再部署到 Pages。
-- 源码在 src/。model.ts 定义计划和物资。food.ts、gear.ts 和 home.ts 维护稳定 ID、规格、类别、说明、来源与用量函数。新增物资时使用唯一 ID，若改变计量单位，需迁移旧库存或改用新 ID。
-- planner.ts 合并目录。计划与物资通过 qty(plan) 形成多对多关系。正向查询筛选用量大于零的物资，反向查询将同一物资投影到 15 种计划。库存按物资 ID 单独存储，互斥情境无需累加。
-- 包装数向上取整，缺口为需求减已有且最低为零。nut 依次记录每包装的千卡、蛋白质、脂肪、碳水、纤维克数，按食用份额计算。谷物补足热量差。压缩饼干单独作为断炊储备。食品成分为估算，微量营养素、特殊饮食、处方药及供暖负荷需另行核实。
-
-- src/ration.ts 管理食材分组、能量份数及整罐安排。src/menu.ts 将全期能量分散到各天，按每餐配料计算能量缺口，安排面食和谷物。scripts/verify.mjs 验证逐餐消耗、整罐使用以及全期与采购量的关系。

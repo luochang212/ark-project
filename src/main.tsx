@@ -23,6 +23,7 @@ import {
   modeOf,
   amount,
   calculate,
+  macroPercent,
   ledger,
 } from "./planner";
 import type { Plan, Item } from "./model";
@@ -84,6 +85,7 @@ function App() {
     sceneName = p.combined ? "综合" : names[s],
     plan = useMemo(() => calculate(p), [p]);
   const { active, need, n, water } = plan;
+  const percentages = macroPercent(n);
   const inventory = useMemo(() => ledger(plan, stock), [plan, stock]);
   const { have, missing } = inventory;
   function download() {
@@ -259,9 +261,9 @@ function App() {
                       {
                         [
                           "目标 " + p.kcal,
-                          "供能 " + Math.round((n[1] * 400) / n[0]) + "%",
-                          "供能 " + Math.round((n[2] * 900) / n[0]) + "%",
-                          "供能 " + Math.round((n[3] * 400) / n[0]) + "%",
+                          "供能 " + percentages[0].toFixed(1) + "%",
+                          "供能 " + percentages[1].toFixed(1) + "%",
+                          "供能 " + percentages[2].toFixed(1) + "%",
                           "参考 ≥25 g",
                         ][j]
                       }
@@ -287,7 +289,7 @@ function App() {
                     <h3>能量来源</h3>
                     <div className="energy-chart">
                       {["蛋白质", "脂肪", "碳水化合物"].map((name, j) => {
-                        const pct = (n[j + 1] * (j === 1 ? 900 : 400)) / n[0];
+                        const pct = percentages[j];
                         return (
                           <div key={name}>
                             <span>{name}</span>
@@ -308,7 +310,7 @@ function App() {
                     <p>
                       全期目标 {(p.kcal * p.days * p.people).toLocaleString()}{" "}
                       千卡。按未取整的计划食用量计算，包装余量不计入每日摄入。蛋白质、脂肪、碳水分别按每克
-                      4、9、4 千卡折算。
+                      4、9、4 千卡折算，供能占比以三项折算之和为分母，餐单总热量仍按食物标示值估算。
                     </p>
                     {foodNotes.map((t) => (
                       <p key={t}>{t}</p>

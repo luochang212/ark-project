@@ -38,6 +38,21 @@ export function nutrition(p: Plan) {
   }
   return result;
 }
+// Apportion 1,000 tenths of a percent by largest remainder. Label kcal can
+// differ from generic 4/9/4 estimates and remain the basis of the meal budget.
+export function macroPercent(n: number[]) {
+  const energy = [4 * n[1], 9 * n[2], 4 * n[3]];
+  const total = energy.reduce((a, b) => a + b, 0);
+  if (!total) return [0, 0, 0];
+  const exact = energy.map((v) => (1000 * v) / total);
+  const units = exact.map(Math.floor);
+  const remaining = 1000 - units.reduce((a, b) => a + b, 0);
+  for (let j = 0; j < remaining; j++) {
+    const residual = exact.map((v, i) => v - units[i]);
+    units[residual.indexOf(Math.max(...residual))]++;
+  }
+  return units.map((v) => v / 10);
+}
 export function calculate(p: Plan) {
   const quantities = new Map(catalog.map((i) => [i.id, amount(i, p)]));
   const need = (i: Item) => quantities.get(i.id) ?? 0;
