@@ -107,8 +107,8 @@ try {
       console.log(width, download.suggestedFilename());
     }),
   );
-  // Serve a second worker revision without modifying the production artifact.
-  let upgrade = false;
+  // Serve test revisions without modifying the production artifact.
+  let upgrade = "";
   const sw = await readFile(new URL("../dist/sw.js", import.meta.url), "utf8");
   const server = await preview({
     preview: { host: "127.0.0.1", port: 0 },
@@ -119,7 +119,7 @@ try {
           previewServer.middlewares.use((req, res, next) => {
             if (!upgrade || req.url !== "/sw.js") return next();
             res.setHeader("Content-Type", "text/javascript");
-            res.end(sw.replace(/const version="[^"]+"/, 'const version="test-update"'));
+            res.end(sw.replace(/const version="[^"]+"/, `const version="${upgrade}"`));
           });
         },
       },
@@ -336,7 +336,22 @@ try {
     updated.setDefaultTimeout(12000);
     await updated.goto(server.resolvedUrls.local[0]);
     await updated.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
-    upgrade = true;
+    // A failed update must leave the last working shell available offline.
+    const fallback = await browser.newPage();
+    fallback.setDefaultTimeout(12000);
+    await fallback.goto(server.resolvedUrls.local[0]);
+    await fallback.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
+    await fallback.getByLabel("增加人数").click();
+    await fallback.context().route("**/icon-512.png", (route) => route.abort());
+    upgrade = "test-failed";
+    await fallback.evaluate(async () => (await navigator.serviceWorker.ready).update());
+    await fallback.getByText("离线缓存失败").waitFor();
+    await fallback.context().setOffline(true);
+    await fallback.reload();
+    assert.equal(await fallback.getByLabel("人数", { exact: true }).inputValue(), "2");
+    await fallback.close();
+
+    upgrade = "test-update";
     await updated.evaluate(async () => {
       const registration = await navigator.serviceWorker.ready;
       window.oldWorker = registration.active;
