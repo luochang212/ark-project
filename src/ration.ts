@@ -17,7 +17,7 @@ const choices: Record<string, Record<string, string>> = {
   canola: { olive: "橄榄油", sunflower: "葵花籽油" },
   raisins: { apricot: "杏干", dates: "椰枣干", prune: "西梅干" },
 };
-const extraCodes: Record<string, string[]> = {
+export const extraCodes: Record<string, string[]> = {
   rice: ["169703", "169716", "170682", "170688", "169699", "168883", "169726"],
   pasta: ["169742", "168906", "168908", "174258"],
   lentils: ["172420", "173727", "174256", "173758"],
@@ -57,6 +57,8 @@ for (const [base, items] of Object.entries(choices)) {
   families[base] = [base];
   for (const [id, name] of Object.entries(items)) {
     const ref = references.get(foodCode(id));
+    // Substitution weighs equal energy across all five macros, so candidates with a
+    // missing macro (e.g. fdc-168906 buckwheat noodles) are skipped on purpose.
     if (!ref || !ref.values[0] || ref.values.slice(0, 5).some((n) => n === null)) continue;
     const grams = portion[base];
     families[base].push(id);

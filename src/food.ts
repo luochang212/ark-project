@@ -142,7 +142,7 @@ const staples: Recipe[] = [
     grams: 250,
     nutrients: [299, 3, 0.5, 79, 4],
     daily: (p) => (p.level ? ((p.combined || p.scene === "heat") && p.level === 2 ? 30 : 10) : 0),
-    note: "拌入燕麦，密封防潮。极热优渥档用额外果干换掉巧克力，随餐吃并注意清洁牙齿。",
+    note: "拌入燕麦，密封防潮。极热与综合优渥档用额外果干换掉巧克力，随餐吃并注意清洁牙齿。",
   },
 ];
 

@@ -39,7 +39,7 @@
 
 使用 Bun 1.3.14、Node.js 24 和本地 Chrome。首次运行 `bun install --frozen-lockfile`，开发用 `bun run dev`。可用 `bun run hooks:install` 启用仓库提交钩子。
 
-1. 修改代码后执行 `bun run fmt`，检查差异，再用 `bun run check` 验证格式、静态规则、类型与领域测试。计算规则变动时在 `scripts/verify.mjs` 加入对应断言。
+1. 修改代码后执行 `bun run fmt`，检查差异，再用 `bun run check` 验证格式、静态规则、类型与领域测试。计算规则变动时在 `scripts/verify.mjs` 加入对应断言，包装、用水等边界与守恒断言在 `scripts/invariants.mjs`。
 2. 目录、默认值或需求变化后运行 `bun run matrix`，核对并一并提交生成的 `plans-180.csv`。不要手改矩阵。CI 会重新生成并比较。
 3. 界面、依赖或离线行为变动后执行 `bun run build && bun run smoke`。浏览器测试在 `scripts/smoke.mjs`，覆盖 390、900、1280 像素宽度、离线重载和备份恢复。按需补充交互回归测试。
 4. 纯文档改动核对相对链接、图片、命令与实际界面名称。提交前运行 `git diff --check`，检查暂存内容，不提交 `dist/`、依赖目录或个人备份。

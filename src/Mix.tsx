@@ -28,7 +28,6 @@ const labels: Record<string, string> = {
   canola: "植物油",
   lentils: "干豆",
   raisins: "果干",
-  oats: "早餐谷物",
 };
 // These deliberately coarse placeholders are scenarios, not observed retail prices or appliance ratings.
 // Rates are per kilogram: CNY, kg, litres, kWh.
@@ -48,7 +47,6 @@ const rates: Record<string, Measures> = {
   lentils: [18, 1, 1.4, 0.7],
   peas: [13, 1, 1.4, 1],
   chickpeas: [19, 1, 1.5, 1.4],
-  beans: [15, 1, 1.5, 1.4],
   nuts: [70, 1, 2, 0],
   almonds: [75, 1, 1.9, 0],
   walnuts: [65, 1, 2.7, 0],
@@ -129,6 +127,20 @@ function propose(p: Plan, stock: Props["stock"]) {
   }
   return best;
 }
+// Round the decimal input before converting to a binary number. HTML number
+// fields also accept scientific notation, so shift the decimal point first.
+function roundedInput(raw: string, step: 1 | 0.01, max: number) {
+  if (!(Number(raw) > 0)) return 0;
+  if (Number(raw) >= max) return max;
+  const [mantissa, exponent = "0"] = raw.toLowerCase().split("e");
+  const [whole, fraction = ""] = mantissa.split(".");
+  const digits = whole + fraction;
+  const cut = whole.length + Number(exponent) + (step === 1 ? 0 : 2);
+  if (cut < 0) return 0;
+  if (cut >= digits.length) return Number(raw);
+  const roundedUnits = Number(digits.slice(0, cut)) + Number(digits[cut] >= "5");
+  return roundedUnits / (step === 1 ? 1 : 100);
+}
 function NumberField({
   value,
   label,
@@ -139,7 +151,7 @@ function NumberField({
   value: number;
   label: string;
   max: number;
-  step?: number;
+  step?: 1 | 0.01;
   on: (n: number) => void;
 }) {
   return (
@@ -156,10 +168,7 @@ function NumberField({
         if (e.key === "Enter") e.currentTarget.blur();
       }}
       onBlur={(e) => {
-        const n = Math.min(
-          max,
-          Math.max(0, Math.round((e.currentTarget.valueAsNumber || 0) / step) * step),
-        );
+        const n = roundedInput(e.currentTarget.value, step, max);
         e.currentTarget.value = n ? String(n) : "";
         if (value !== n) on(n);
       }}

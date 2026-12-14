@@ -107,11 +107,15 @@ export function meals(parts: Ingredient[], day: number): Meal[] {
     if (share > 1e-7) bowl.push({ ...row, g: row.g * share });
     if (share < 1 - 1e-7) noodle.push({ ...row, g: row.g * (1 - share) });
   }
-  const flour = grains.some((row) => row.item.name.includes("粉"));
+  const flour = grains.some((row) => row.item.name.includes("粉")),
+    // When flour is the only grain of the day there are no "remaining grains" to boil.
+    allFlour = flour && grains.every((row) => row.item.name.includes("粉"));
 
   const sauce = tomato ? "番茄" : "什蔬";
   const grainMethod = flour
-    ? "粉类用水调糊后摊饼，两面彻底加热至熟透，其余谷物另煮。"
+    ? allFlour
+      ? "粉类用水调糊后摊饼，两面彻底加热至熟透。"
+      : "粉类用水调糊后摊饼，两面彻底加热至熟透，其余谷物另煮。"
     : day % 3 === 0
       ? "谷物加水熬成粥，蔬菜按标签煮熟加入。"
       : "谷物按品种分别加水焖熟，配煮熟的蔬菜。";

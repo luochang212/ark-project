@@ -33,7 +33,6 @@ export const nutrientMap: Record<string, string> = {
   macaroni: "169736",
   peas: "172428",
   chickpeas: "173756",
-  beans: "173734",
   almonds: "170158",
   walnuts: "170187",
   peanuts: "173806",

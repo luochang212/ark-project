@@ -102,7 +102,7 @@ for (const scene of scenes)
         }
 console.log(catalog.length, "items,", count, "plans validated");
 
-import { calendar, meals, nutrients } from "../src/menu.ts";
+import { calendar, family, meals, nutrients } from "../src/menu.ts";
 import { families, shares, gramsFor, validMix } from "../src/ration.ts";
 const standard = { scene: "cold", level: 1, kcal: 2500, days: 180, people: 1 };
 assert(!validMix({ ...standard, excluded: families.rice }));
@@ -131,6 +131,15 @@ for (const scene of scenes)
           const ratio = nutrients(dish.ingredients)[0] / target;
           assert(ratio > 0.22 && ratio < 0.43);
         }
+        // "其余谷物另煮" must only appear in meals that hold non-flour grains.
+        for (const dish of mealsToday)
+          if (dish.method.includes("其余谷物另煮"))
+            assert(
+              dish.ingredients.some(
+                (x) => family(x.item) === "rice" && !x.item.name.includes("粉"),
+              ),
+              dish.title,
+            );
         for (const { item, g } of items) {
           const used = parts.filter((x) => x.item === item).reduce((v, x) => v + x.g, 0);
           assert(Math.abs(used - g) < 1e-5);

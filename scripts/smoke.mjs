@@ -145,6 +145,22 @@ try {
     await page.getByLabel("用餐日期").waitFor();
     await click("调整食材");
     await click("只选小米");
+    const limit = page.getByLabel("待购金额上限");
+    async function checkLimit(input, expected) {
+      await limit.fill(input);
+      await limit.press("Enter");
+      assert.equal(await limit.inputValue(), expected ? String(expected) : "");
+      assert.equal(
+        await page.evaluate(() => JSON.parse(localStorage.getItem("ark-v1")).p.limits[0]),
+        expected,
+      );
+    }
+    await checkLimit("1.15", 1.15);
+    await checkLimit("1.005", 1.01);
+    await checkLimit("0.145", 0.15);
+    await checkLimit("1.449e-1", 0.14);
+    await checkLimit("9.995", 10);
+    await checkLimit("0.0049", 0);
     await click("锁定本组");
     await click("预览自动优化");
     await click("关闭预览");

@@ -262,7 +262,11 @@ export function Meals({
               </button>
             ))}
           </div>
-          <button className="btn" onClick={() => mix(chosen && familyOf[chosen.id])}>
+          <button
+            className="btn"
+            disabled={!!chosen && !familyOf[chosen.id]}
+            onClick={() => mix(chosen && familyOf[chosen.id])}
+          >
             调整食材 <ArrowRight />
           </button>
         </div>
