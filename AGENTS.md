@@ -18,7 +18,7 @@
 
 - 使用项目锁定的 `adr-kit`。安装依赖后运行 `bun run adr:setup` 可在新工作区生成被 Git 忽略的 `.agents/skills/adrkit-*` 技能。已有仓库无需重新初始化。
 - 用 `bun run adrkit list` 查看决策目录，按计划修改的路径运行 `bun run adrkit relevant src/useWeb.ts` 或按暂存改动运行 `bun run adrkit relevant --staged`。路径检索只匹配声明了范围的记录，仍需检查标题与说明。用 `bun run adrkit show 1` 阅读 [离线决策](adr/implemented/1-断网后仍可独立盘点和计算物资.md)。
-- 遵循 [ADR 指南](adr/README.md)。已实施记录是当前约束，提案仍待落地，已拒绝记录保留避坑理由。仅记录能约束未来改动、又难从代码和测试还原的决策。例行改动留给 Git 和测试。
+- 遵循 [ADR 指南](adr/README.md)（adr-kit 工具模板，保持英文）。已实施记录是当前约束，提案仍待落地，已拒绝记录保留避坑理由。仅记录能约束未来改动、又难从代码和测试还原的决策。例行改动留给 Git 和测试。
 - 参考 `adrkit-propose`、`adrkit-record` 技能。未实施用 `propose`，落地后用 `implement`，补记已落地决策用 `record`。如实填写提出者和决策者。使用中文标题、正文及可检索的 `paths`，保留编号日志。生命周期变化后执行 `bun run adr:validate`。
 
 ## 保持各页面的数字一致

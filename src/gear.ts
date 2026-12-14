@@ -41,14 +41,15 @@ const hygiene = category("卫生");
 const medical = category("医疗");
 const gearItem = category("装备");
 const leisure = category("精神");
+export const bucketLiters = 5;
 
 export const gear: Item[] = [
   water(
     "water",
     "包装饮用水",
-    "5 L",
+    bucketLiters + " L",
     "桶",
-    (p) => (p.people * p.days * (p.scene === "heat" ? 6 : 4)) / 5,
+    (p) => (p.people * p.days * (p.scene === "heat" ? 6 : 4)) / bucketLiters,
     "全期安全水折算，含饮用、做饭、刷牙，非建议喝水量。CDC 基线约 3.8 L/人日，向上取 4 L，极热暂估 6 L。先备 3 天，尽量到 14 天，其余落实持续安全供水。另计洗涤如厕后，全部生活用水至少按 15 L/人日规划，条件允许按 20 L 或更多。",
   ),
   water(

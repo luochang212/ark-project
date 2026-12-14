@@ -1,7 +1,7 @@
 import { crackers } from "./food.ts";
 import { home } from "./home.ts";
 import { rations, otherFood } from "./ration.ts";
-import { gear } from "./gear.ts";
+import { bucketLiters, gear } from "./gear.ts";
 import type { Plan, Item } from "./model.ts";
 export const defaultDays = 180;
 export const catalog = [
@@ -20,6 +20,7 @@ export const modes = [...scenes, "combined"] as const;
 export const modeNames = [...names, "综合"];
 export const modeOf = (p: Plan) => (p.combined ? "combined" : p.scene);
 export function switchMode(p: Plan, mode: (typeof modes)[number]): Plan {
+  if (!modes.includes(mode)) throw new TypeError("unknown mode: " + mode);
   if (modeOf(p) === mode) return p;
   const targets = { ...p.targets, [modeOf(p)]: p.kcal };
   const kcal = targets[mode] ?? defaults[mode];
@@ -32,10 +33,16 @@ export function switchMode(p: Plan, mode: (typeof modes)[number]): Plan {
     combined: mode === "combined",
   };
 }
+// 综合方案的非食品逐项取最高需求，每个情境按自己的热量目标计算。
 export const amount = (i: Item, p: Plan) =>
   Math.ceil(
     (p.combined && !i.nut
-      ? Math.max(...scenes.map((scene) => i.qty({ ...p, scene, combined: false })))
+      ? Math.max(
+          i.qty(p),
+          ...scenes.map((scene) =>
+            i.qty({ ...p, scene, combined: false, kcal: p.targets?.[scene] ?? defaults[scene] }),
+          ),
+        )
       : i.qty(p)) - 1e-9,
   ) || 0;
 export function nutrition(p: Plan) {
@@ -68,7 +75,7 @@ export function calculate(p: Plan) {
     p,
     need,
     active: catalog.filter(need),
-    water: quantities.get("water")! * 5,
+    water: quantities.get("water")! * bucketLiters,
     n: nutrition(p),
   };
 }

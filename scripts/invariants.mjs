@@ -1,6 +1,15 @@
 // Bounded verification against integer specifications, independent of the qty functions.
 import assert from "node:assert/strict";
-import { amount, calculate, catalog, ledger, macroPercent, modes, scenes } from "../src/planner.ts";
+import {
+  amount,
+  calculate,
+  catalog,
+  defaults,
+  ledger,
+  macroPercent,
+  modes,
+  scenes,
+} from "../src/planner.ts";
 import { tasks } from "../src/home.ts";
 import { extraCodes, families, shares } from "../src/ration.ts";
 import { nutrientMap, nutrientRefs } from "../src/nutrients.ts";
@@ -17,11 +26,16 @@ const familyIds = new Set(Object.values(families).flat());
 for (const id of Object.keys(nutrientMap))
   assert(catalog.some((i) => i.id === id) || familyIds.has(id), "dead nutrientMap key: " + id);
 for (const [base, codes] of Object.entries(extraCodes))
-  for (const code of codes)
-    assert(
-      nutrientRefs.some((r) => r.code === code),
-      "missing FDC record: " + base + "/" + code,
-    );
+  for (const code of codes) {
+    const ref = nutrientRefs.find((r) => r.code === code);
+    assert(ref, "missing FDC record: " + base + "/" + code);
+    // A candidate may stay out of its family only when a macro value is missing.
+    if (!families[base].includes("fdc-" + code))
+      assert(
+        ref.values.slice(0, 5).some((v) => v === null),
+        "silently dropped candidate: " + base + "/" + code,
+      );
+  }
 
 // In these bounds all products are exact integers below Number.MAX_SAFE_INTEGER.
 // Both inequalities are necessary: enough stock AND one fewer package would be insufficient.
@@ -69,7 +83,15 @@ for (const mode of modes)
       const p = plan(mode, people, days, 1800);
       const duration = Math.min(days, mode === "combined" || mode === "war" ? 7 : 3);
       for (; p.kcal <= 3500; p.kcal++) {
-        covers("crackers", p, duration * people * p.kcal, 450);
+        let required = duration * people * p.kcal;
+        // 综合方案另须覆盖每个情境按自身热量目标计算的储备。
+        if (mode === "combined")
+          for (const scene of scenes)
+            required = Math.max(
+              required,
+              Math.min(days, scene === "war" ? 7 : 3) * people * defaults[scene],
+            );
+        covers("crackers", p, required, 450);
         reserves++;
       }
     }
@@ -88,6 +110,11 @@ for (const mode of modes)
         level,
       );
       p.fresh = j % 2 === 0;
+      // 综合方案低于某个情境的热量目标时，仍须满足该情境的断炊储备。
+      if (mode === "combined" && j % 3 === 0) {
+        p.targets = { war: 3500, heat: 3200 };
+        p.kcal = 1800;
+      }
       // Exercise every replacement as a sole choice as well as uneven mixes.
       p.weights = {};
       for (const [base, ids] of Object.entries(families)) {
@@ -111,11 +138,17 @@ for (const mode of modes)
       const { missing } = ledger(result, stock);
       for (const i of catalog) {
         if (p.combined && !i.nut)
-          assert.equal(
-            need(i),
-            Math.max(...scenes.map((scene) => amount(i, { ...p, scene, combined: false }))),
-            i.id,
-          );
+          for (const scene of scenes)
+            assert(
+              need(i) >=
+                amount(i, {
+                  ...p,
+                  scene,
+                  combined: false,
+                  kcal: p.targets?.[scene] ?? defaults[scene],
+                }),
+              i.id + " / " + scene,
+            );
         for (const v of [0, Math.max(0, need(i) - 1), need(i), need(i) + 1]) {
           stock[i.id] = v;
           assert.equal(v + missing(i), Math.max(v, need(i)), i.id);

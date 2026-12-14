@@ -124,7 +124,7 @@ export function Inventory({ plan, inventory, toggle, show, adjust, go }: Props) 
               onChange={(e) => filterBy(+e.target.value)}
             >
               <option value="0">全部状态</option>
-              <option value="1">待采购</option>
+              <option value="1">待购</option>
               <option value="2">已备齐</option>
             </select>
             <ChevronDown />
@@ -137,7 +137,7 @@ export function Inventory({ plan, inventory, toggle, show, adjust, go }: Props) 
           <span className="category">分类</span>
           <span>需求</span>
           <span>已有</span>
-          <span>待采购</span>
+          <span>待购</span>
           <span className="priority">优先级</span>
         </div>
         {rows.map((i) => (

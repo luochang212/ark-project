@@ -28,15 +28,28 @@ import {
 } from "./planner";
 import type { Plan, Item } from "./model";
 import { foodNotes, foodSources } from "./food";
-import { gearNotes, gearSources } from "./gear";
+import { bucketLiters, gearNotes, gearSources } from "./gear";
 import "./style.css";
 
 const key = "ark-v1";
+function persist(p: Plan, stock: Record<string, number>) {
+  try {
+    localStorage.setItem(key, JSON.stringify({ version: 1, p, stock }));
+    return true;
+  } catch {
+    return false;
+  }
+}
 function read() {
-  let raw: string | null = null;
+  let raw: string | null;
   try {
     raw = localStorage.getItem(key);
-    if (raw === null) return {};
+  } catch {
+    // Storage is blocked rather than corrupt: nothing can be read or written this session.
+    return { denied: true };
+  }
+  if (raw === null) return {};
+  try {
     const data = JSON.parse(raw);
     if (data && valid(data))
       return { p: data.p as Plan, stock: data.stock as Record<string, number> };
@@ -65,13 +78,8 @@ function App() {
     [error, warn] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
-    if (blocked) return;
-    try {
-      localStorage.setItem(key, JSON.stringify({ p, stock }));
-      warn(false);
-    } catch {
-      warn(true);
-    }
+    if (blocked || saved.denied) return;
+    warn(!persist(p, stock));
   }, [p, stock, blocked]);
   useEffect(() => {
     if (item) dialog.current?.showModal();
@@ -154,7 +162,15 @@ function App() {
     <>
       <AppHeader
         tab={tab}
-        status={blocked ? "存档异常，暂停保存" : error ? "保存失败，请备份" : status}
+        status={
+          saved.denied
+            ? "无法访问本地存储，未保存"
+            : blocked
+              ? "存档异常，暂停保存"
+              : error
+                ? "保存失败，请备份"
+                : status
+        }
         open={(index) => {
           if (index === 1) switchPanel(0);
           go(index);
@@ -320,7 +336,7 @@ function App() {
                     </div>
                     <h3>配给依据</h3>{" "}
                     <p>
-                      应急人口规划起点为 2,100 千卡。按每低于 20°C 五度增加 100
+                      应急口粮规划起点为 2,100 千卡。按每低于 20°C 五度增加 100
                       千卡估算，极寒示例按暴露环境 0°C 加
                       400。各情境分别保留热量目标。请按实际保暖、体型和劳动量修订，儿童、孕哺期和疾病人群需另行评估。
                     </p>
@@ -343,6 +359,7 @@ function App() {
             stock={stock}
             show={show}
             blocked={blocked}
+            denied={!!saved.denied}
             original={blocked ? saved.raw : null}
             setFresh={(fresh) => set({ ...p, fresh })}
             restore={(data) => {
@@ -355,6 +372,7 @@ function App() {
               set(data.p);
               marks.current.clear();
               save(data.stock);
+              return !saved.denied && persist(data.p, data.stock);
             }}
           />
         ) : (
@@ -367,7 +385,7 @@ function App() {
               若全靠包装水，全期水重约 {water}{" "}
               千克，未含容器及生活用水。查车主手册的额定载荷，扣除乘员与行李后分批运输，固定重物。先运急需药物、即食食品、饮水和本情境关键装备。提前落实老家可靠水源、储水、卫生设施、烹饪能源和配送，缺一项都可能缩短可支撑时间。
             </p>
-            <h3>分批备水 · 按 5 L 整桶折算</h3>
+            <h3>分批备水 · 按 {bucketLiters} L 整桶折算</h3>
             <div className="stats">
               {[...new Set([Math.min(3, p.days), Math.min(14, p.days), p.days])].map((d) => {
                 const buckets = amount(

@@ -155,3 +155,24 @@ for (const scene of scenes)
       }
     }
 console.log(tested, "daily menus reconciled");
+
+// 综合方案的断炊口粮必须不低于任一情境按自身热量目标的需求。
+const war = { ...switchMode(custom, "war"), kcal: 3000 };
+const low = { ...switchMode(war, "combined"), kcal: 2000 };
+const reserveItem = catalog.find((i) => i.id === "crackers");
+assert.equal(amount(reserveItem, { ...low, combined: false, scene: "war", kcal: 3000 }), 47);
+assert.equal(amount(reserveItem, low), 47);
+assert.throws(() => switchMode(custom, "nope"));
+
+import { valid } from "../src/HomePage.tsx";
+const archive = { p: custom, stock: { rice: 2 } };
+assert(valid(archive));
+assert(valid({ ...archive, version: 1 }));
+for (const version of [0, 2, null, "1"]) assert(!valid({ ...archive, version }));
+// 目录变更后旧库存键必须继续可读，且不计入任何物资。
+assert(valid({ ...archive, stock: { rice: 2, "retired-item": 3 } }));
+assert(!valid({ ...archive, stock: { rice: 2.5 } }));
+assert(!valid({ ...archive, stock: { rice: -1 } }));
+assert(!valid({ ...archive, stock: [] }));
+assert(!valid({ p: { ...custom, days: -1 }, stock: {} }));
+console.log("combined reserve and archive validation checked");

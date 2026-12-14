@@ -4,9 +4,11 @@ import { Download, Upload, ChevronRight } from "lucide-react";
 import { tasks } from "./home";
 import { amount, catalog, scenes, modes } from "./planner";
 import type { Item, Plan } from "./model";
-type Data = { p: Plan; stock: Record<string, number> };
+type Data = { version?: number; p: Plan; stock: Record<string, number> };
 const range = (x: number, min: number, max: number) => Number.isInteger(x) && x >= min && x <= max;
 export function valid(data: Data) {
+  // Accept legacy unversioned saves, but never silently downgrade a newer schema.
+  if (!data || (data.version !== undefined && data.version !== 1)) return false;
   const { p, stock } = data;
   return (
     p &&
@@ -30,8 +32,9 @@ export function valid(data: Data) {
     typeof stock === "object" &&
     !Array.isArray(stock) &&
     Object.entries(stock).every(
-      // Old backups count umbrellas separately. Keep them without crediting a full clothing kit.
-      ([id, n]) => (id === "rain" || catalog.some((i) => i.id === id)) && range(n, 0, 9999999),
+      // Retired or renamed ids stay in the save without being credited, so a catalog
+      // change never turns an existing save into an unreadable one.
+      ([, n]) => range(n, 0, 9999999),
     )
   );
 }
@@ -48,14 +51,16 @@ export function HomePage({
   restore,
   setFresh,
   blocked,
+  denied,
   original,
   show,
 }: {
   p: Plan;
   stock: Data["stock"];
   blocked: boolean;
+  denied: boolean;
   original?: string | null;
-  restore: (data: Data) => void;
+  restore: (data: Data) => boolean;
   setFresh: (fresh: boolean) => void;
   show: (i: Item) => void;
 }) {
@@ -63,10 +68,10 @@ export function HomePage({
   async function load(file: File) {
     try {
       const data = JSON.parse(await file.text());
-      if (data.version !== 1 || !valid(data)) throw Error();
+      // 旧存档与"下载异常原存档"没有 version 字段，结构校验通过即可恢复。
+      if (!valid(data)) throw Error();
       if (confirm("用备份中的方案与库存覆盖当前数据？")) {
-        restore(data);
-        notify("已恢复备份");
+        notify(restore(data) ? "已恢复备份" : "已恢复到当前页面，但保存失败，请立即下载备份。");
       }
     } catch {
       notify("无法识别备份，原库存已保留。");
@@ -123,6 +128,10 @@ export function HomePage({
             <p role="alert">
               无法读取原存档，已暂停自动保存。当前方案从默认值开始。恢复有效 JSON
               备份后会覆盖原存档并尝试重新保存。
+            </p>
+          ) : denied ? (
+            <p role="alert">
+              浏览器禁止访问本地存储，本次修改不会保存。请下载备份，或改用允许存储的浏览器。
             </p>
           ) : (
             <p>数据保存在当前浏览器。换设备或网站地址前先备份，导入后可继续盘点。</p>

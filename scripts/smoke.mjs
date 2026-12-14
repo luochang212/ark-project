@@ -2,6 +2,10 @@ import { readFile } from "node:fs/promises";
 import { preview } from "vite";
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
+// 离线 HTML 是本项目的副本，必须带上本仓库的 ISC 声明与第三方许可。
+const built = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+assert.match(built, /ISC License/);
+assert.match(built, /@endfield-ui\/react/);
 const browser = await chromium.launch({ channel: process.env.CI ? undefined : "chrome" });
 try {
   await Promise.all(
@@ -97,10 +101,30 @@ try {
         page.getByText("导出 CSV").click(),
       ]);
       assert.match(await readFile(await download.path(), "utf8"), /千卡\/人\/天/);
+      await page.evaluate(() => window.scrollTo(0, 1900));
+      await page.getByRole("button", { name: "采购清单", exact: true }).click();
+      assert.equal(await page.evaluate(() => window.scrollY), 0);
       console.log(width, download.suggestedFilename());
     }),
   );
-  const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
+  // Serve a second worker revision without modifying the production artifact.
+  let upgrade = false;
+  const sw = await readFile(new URL("../dist/sw.js", import.meta.url), "utf8");
+  const server = await preview({
+    preview: { host: "127.0.0.1", port: 0 },
+    plugins: [
+      {
+        name: "test-worker-upgrade",
+        configurePreviewServer(previewServer) {
+          previewServer.middlewares.use((req, res, next) => {
+            if (!upgrade || req.url !== "/sw.js") return next();
+            res.setHeader("Content-Type", "text/javascript");
+            res.end(sw.replace(/const version="[^"]+"/, 'const version="test-update"'));
+          });
+        },
+      },
+    ],
+  });
   try {
     const page = await browser.newPage();
     page.setDefaultTimeout(10000);
@@ -231,6 +255,107 @@ try {
     await page.reload();
     await page.getByLabel("加入首周鲜食").waitFor();
     assert.equal(await page.locator(".bar small").count(), 0);
+
+    // 目录变更后的旧库存键必须仍可读取，并在后续保存中保留。
+    const retired = await browser.newPage();
+    await retired.goto(server.resolvedUrls.local[0]);
+    await retired.evaluate(() =>
+      localStorage.setItem(
+        "ark-v1",
+        JSON.stringify({
+          version: 1,
+          p: { scene: "cold", level: 1, people: 2, days: 90, kcal: 2500 },
+          stock: { rice: 3, "retired-item": 2 },
+        }),
+      ),
+    );
+    await retired.reload();
+    assert.equal(await retired.locator(".bar small").count(), 0);
+    assert.equal(await retired.getByLabel("人数", { exact: true }).inputValue(), "2");
+    await retired.getByLabel("增加人数").click();
+    assert.equal(
+      await retired.evaluate(
+        () => JSON.parse(localStorage.getItem("ark-v1")).stock["retired-item"],
+      ),
+      2,
+    );
+    const future = JSON.stringify({ ...legacy, version: 2, batches: [{ qty: 3 }] });
+    await retired.evaluate((raw) => localStorage.setItem("ark-v1", raw), future);
+    await retired.reload();
+    await retired.getByText("存档异常，暂停保存").waitFor();
+    await retired.getByLabel("增加人数").click();
+    assert.equal(await retired.evaluate(() => localStorage.getItem("ark-v1")), future);
+    await retired.close();
+
+    // 存储被拒绝必须如实提示，而不是报成存档损坏。
+    const denied = await browser.newPage();
+    await denied.addInitScript(() => {
+      Storage.prototype.getItem = () => {
+        throw new DOMException("denied", "SecurityError");
+      };
+      Storage.prototype.setItem = () => {
+        throw new DOMException("denied", "SecurityError");
+      };
+    });
+    await denied.goto(server.resolvedUrls.local[0] + "#home");
+    await denied.getByText("浏览器禁止访问本地存储").waitFor();
+    await denied.close();
+
+    // 写盘失败时恢复备份不能提示成功。
+    const readOnly = await browser.newPage();
+    await readOnly.addInitScript(() => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException("quota", "QuotaExceededError");
+      };
+    });
+    await readOnly.goto(server.resolvedUrls.local[0] + "#home");
+    readOnly.once("dialog", (dialog) => dialog.accept());
+    await readOnly.locator("input[type=file]").setInputFiles({
+      name: "backup.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({
+          version: 1,
+          p: { scene: "cold", level: 1, people: 2, days: 90, kcal: 2500 },
+          stock: { rice: 3 },
+        }),
+      ),
+    });
+    await readOnly.getByText("已恢复到当前页面，但保存失败").waitFor();
+    await readOnly.close();
+
+    // 预缓存失败必须上报，而不是让用户以为已经可以离线使用。
+    const offline = await browser.newContext();
+    await offline.route("**/icon-512.png", (route) => route.abort());
+    const uncached = await offline.newPage();
+    await uncached.goto(server.resolvedUrls.local[0]);
+    await uncached.getByText("离线缓存失败").waitFor();
+    await offline.close();
+
+    const updated = await browser.newPage();
+    updated.setDefaultTimeout(12000);
+    await updated.goto(server.resolvedUrls.local[0]);
+    await updated.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
+    upgrade = true;
+    await updated.evaluate(async () => {
+      const registration = await navigator.serviceWorker.ready;
+      window.oldWorker = registration.active;
+      await registration.update();
+    });
+    await updated.waitForFunction(
+      () =>
+        window.oldWorker.state === "redundant" &&
+        navigator.serviceWorker.controller?.state === "activated",
+    );
+    await updated.waitForFunction(async () =>
+      (await caches.keys()).some((key) => key.endsWith(":test-update")),
+    );
+    assert.equal(await updated.locator(".bar small").count(), 0);
+    await updated.context().setOffline(true);
+    await updated.reload();
+    await updated.locator(".line").first().waitFor();
+    await updated.close();
+
     console.log("Offline reload, saved data protection and backup round trip passed");
   } finally {
     await server.close();
