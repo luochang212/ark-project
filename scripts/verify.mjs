@@ -39,10 +39,42 @@ for (const [mode, packs] of Object.entries({
   war: 33,
   combined: 39,
 })) {
+  let previousFoods = 0;
   for (const level of [0, 1, 2]) {
     const plan = switchMode({ ...custom, kcal: 2500, level }, mode);
     const active = catalog.filter((i) => amount(i, plan) > 0);
     for (const id of requiredIds) assert.equal(active.filter((i) => i.id === id).length, 1, id);
+    const has = (id) => active.some((i) => i.id === id);
+    assert.equal(has("floss"), level >= 1);
+    assert.equal(has("linen"), level >= 1);
+    assert.equal(has("reading-light"), level === 2);
+    assert.equal(has("games"), level === 2);
+    if (level === 0)
+      assert.deepEqual(
+        active.filter((i) => i.extra),
+        [],
+      );
+    const foods = active.filter((i) => i.nut).length;
+    assert(foods > previousFoods);
+    previousFoods = foods;
+    assert(Math.abs(nutrition(plan)[0] - plan.kcal) < 1e-6);
+    const personal = { ...plan, weights: { millet: 1 }, excluded: ["almonds", "barley"] };
+    assert.equal(shares(personal, "rice").millet, 1);
+    assert.equal(shares(personal, "nuts").almonds, 0);
+    for (const id of [
+      "water",
+      "crackers",
+      "aid",
+      "med-plan",
+      "brush",
+      "paste",
+      "soap",
+      "energy",
+      "mask",
+    ]) {
+      const item = catalog.find((i) => i.id === id);
+      assert.equal(amount(item, plan), amount(item, { ...plan, level: 1 }), id);
+    }
     const reserve = active.find((i) => i.id === "crackers");
     assert.equal(amount(reserve, plan), packs);
     assert(!reserve.nut && !reserve.extra);

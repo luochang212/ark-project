@@ -74,7 +74,7 @@ for (const [base, items] of Object.entries(choices)) {
     });
   }
 }
-const defaults: Record<string, number> = {
+const standard: Record<string, number> = {
   rice: 70,
   millet: 15,
   buckwheat: 15,
@@ -87,7 +87,31 @@ const defaults: Record<string, number> = {
   raisins: 70,
   dates: 30,
 };
+// Shares are energy weights. Explicit user choices override these tier defaults.
+const generous: Record<string, number> = {
+  rice: 40,
+  millet: 15,
+  buckwheat: 15,
+  quinoa: 15,
+  barley: 15,
+  pasta: 40,
+  macaroni: 30,
+  spaghetti: 30,
+  lentils: 50,
+  peas: 25,
+  chickpeas: 25,
+  nuts: 40,
+  walnuts: 30,
+  almonds: 30,
+  canola: 65,
+  olive: 35,
+  raisins: 40,
+  dates: 30,
+  apricot: 30,
+};
+const presets: Record<string, number>[] = [{}, standard, generous];
 export function shares(p: Plan, base: string): Record<string, number> {
+  const defaults = presets[p.level];
   const ids = families[base];
   const custom = ids.some((id) => p.weights?.[id] !== undefined);
   const allowed = ids.filter((id) => !p.excluded?.includes(id));

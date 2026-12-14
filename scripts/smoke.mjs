@@ -45,6 +45,14 @@ try {
         return changed;
       });
       assert.deepEqual(shifts, []);
+      const tier = (label) => page.getByRole("button", { name: label, exact: true }).click();
+      await tier("基础");
+      assert.equal(await page.getByLabel("牙线备齐").count(), 0);
+      await tier("优渥");
+      await page.getByLabel("充电阅读灯备齐").waitFor();
+      await tier("标准");
+      await page.getByLabel("牙线备齐").waitFor();
+      assert.equal(await page.getByLabel("充电阅读灯备齐").count(), 0);
       await page.locator(".line button").first().click();
       await page.getByLabel("增加库存").click();
       await page.keyboard.press("Escape");

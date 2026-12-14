@@ -105,6 +105,13 @@ export function Settings({ p, set }: Props) {
           {levels.map((l, j) => (
             <button
               key={l}
+              title={
+                [
+                  "精简采购品种，保留基本口粮和应急保障",
+                  "增加粗粮轮换、日常洗护和床品换洗",
+                  "丰富食材轮换，增加舒适寝具、个人洗护和离线娱乐",
+                ][j]
+              }
               aria-pressed={p.level === j}
               onClick={() => set({ ...p, level: j as Plan["level"] })}
             >
