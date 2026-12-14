@@ -104,6 +104,21 @@ try {
       await page.evaluate(() => window.scrollTo(0, 1900));
       await page.getByRole("button", { name: "采购清单", exact: true }).click();
       assert.equal(await page.evaluate(() => window.scrollY), 0);
+      const status = page.getByRole("combobox", { name: "采购状态" });
+      await status.click();
+      await page.getByRole("option", { name: "待购" }).click();
+      assert.equal(await page.locator(".line input:checked").count(), 0);
+      await page.getByRole("button", { name: "每日餐单", exact: true }).click();
+      const week = page.getByRole("combobox", { name: "选择周次" });
+      await week.click();
+      await page.getByRole("option", { name: "第 2 周", exact: true }).click();
+      assert.equal(await page.getByLabel("餐单日期").inputValue(), "8");
+      await week.press("Enter");
+      await page.getByRole("option", { name: "第 2 周", selected: true }).waitFor();
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Escape");
+      await page.getByRole("listbox").waitFor({ state: "hidden" });
+      assert.equal(await page.getByLabel("餐单日期").inputValue(), "8");
       console.log(width, download.suggestedFilename());
     }),
   );
@@ -129,6 +144,9 @@ try {
     .first()
     .tap({ position: { x: 4, y: 20 } });
   assert(await phone.locator(".mark input").first().isChecked());
+  await phone.getByRole("combobox", { name: "采购状态" }).tap();
+  await phone.getByRole("option", { name: "已备齐" }).tap();
+  assert.equal(await phone.locator(".line").count(), 1);
   await phone.close();
   // Serve test revisions without modifying the production artifact.
   let upgrade = "";
@@ -210,7 +228,11 @@ try {
     await page.locator(".line button").first().click();
     await page.getByText("每 100 g 营养成分").waitFor();
     await click("查看用餐日期");
-    await page.getByLabel("用餐日期").waitFor();
+    await page.getByRole("combobox", { name: "用餐日期" }).click();
+    const date = page.getByRole("option").last();
+    const expectedDay = (await date.innerText()).match(/\d+/)[0];
+    await date.click();
+    assert.equal(await page.getByLabel("餐单日期").inputValue(), expectedDay);
     await click("调整食材");
     await click("只选小米");
     const limit = page.getByLabel("待购金额上限");
