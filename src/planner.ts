@@ -1,9 +1,17 @@
+import { crackers } from "./food.ts";
 import { home } from "./home.ts";
 import { rations, otherFood } from "./ration.ts";
 import { gear } from "./gear.ts";
 import type { Plan, Item } from "./model.ts";
 export const defaultDays = 180;
-export const catalog = [...rations, ...otherFood, ...gear, ...home];
+export const catalog = [
+  ...rations.filter((i) => i.id === "rice"),
+  crackers,
+  ...rations.filter((i) => i.id !== "rice"),
+  ...otherFood,
+  ...gear,
+  ...home,
+];
 export const scenes = ["cold", "heat", "plague", "war"] as const;
 export const names = ["极寒", "极热", "瘟疫", "战争"];
 export const levels = ["基础", "标准", "优渥"];
@@ -71,7 +79,7 @@ export function ledger(plan: ReturnType<typeof calculate>, stock: Record<string,
 }
 export const groups = [
   ["全部物资"],
-  ["食品储备", "主食", "蛋白质", "果蔬", "油脂调味", "零食", "首周鲜食"],
+  ["食品储备", "主食", "应急口粮", "蛋白质", "果蔬", "油脂调味", "零食", "首周鲜食"],
   ["饮用水", "饮水"],
   ["医疗急救", "医疗"],
   ["个人卫生", "卫生"],

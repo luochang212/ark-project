@@ -389,11 +389,22 @@ function App() {
             </p>
             <div className="split">
               <div>
-                <h3>首车核对 · 登记库存</h3>
+                <h3>首车核对 · 前 {Math.min(3, p.days)} 天</h3>
+                <p>
+                  从全期储备中分出，数量不叠加。缺口按已登记库存计算，装车前核对实物位置和载重。携带罐头时记得带上餐具套装中的手动开罐器。
+                </p>
                 {active
                   .filter((i) =>
                     [
                       "crackers",
+                      "water",
+                      "bag",
+                      "map",
+                      "power",
+                      "battery",
+                      "signal",
+                      "carry",
+                      "clothes",
                       "med-plan",
                       "docs",
                       "aid",
@@ -407,15 +418,18 @@ function App() {
                       "evac",
                     ].includes(i.id),
                   )
-                  .map((i) => (
-                    <button key={i.id} className="detail" onClick={() => show(i)}>
-                      {i.name}
-                      <span>
-                        首 {Math.min(3, p.days)} 天需{" "}
-                        {amount(i, { ...p, days: Math.min(3, p.days) })} {i.unit} ›
-                      </span>
-                    </button>
-                  ))}
+                  .map((i) => {
+                    const required = amount(i, { ...p, days: Math.min(3, p.days) });
+                    const gap = Math.max(0, required - have(i));
+                    return (
+                      <button key={i.id} className="detail" onClick={() => show(i)}>
+                        {i.name}
+                        <span>
+                          需 {required} {i.unit} · {gap ? "缺 " + gap + " " + i.unit : "库存足够"} ›
+                        </span>
+                      </button>
+                    );
+                  })}
               </div>
               <div>
                 <h3>{sceneName}应对要点</h3>

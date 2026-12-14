@@ -164,6 +164,16 @@ const rice: Recipe = {
   note: "按干米计算，补足其余食物之外的目标能量。分袋离地防潮防虫，按餐煮，断电时不留剩饭。",
 };
 
+export const reserveDays = (p: Plan) => Math.min(p.days, p.combined || p.scene === "war" ? 7 : 3);
+export const crackers: Item = {
+  id: "crackers",
+  name: "即食压缩饼干",
+  cat: "应急口粮",
+  spec: "100 g · 450 kcal",
+  unit: "包",
+  qty: (p) => (reserveDays(p) * p.people * p.kcal) / 450,
+  note: "断炊备用干粮，选可直接食用的独立包装，核对过敏原与保质期。战争与综合按 7 天、其余按 3 天另备，最多按计划天数计算。按每包 450 千卡折算，实际按标签调整。首车携带量从中分出，不另加购，不计入常规餐单。",
+};
 export const food: Item[] = [
   ...[rice, ...staples].map(({ grams, nutrients, daily, ...item }) =>
     Object.assign(item, {
@@ -189,15 +199,6 @@ export const food: Item[] = [
     unit: "盒",
     qty: (p) => (p.days * p.people) / 30,
     note: "每人每天预留一条，选每条标明约 90 mg 维生素 C、接近零热量的食品。按标签冲调，核对其他强化品，避免重复补充。",
-  },
-  {
-    id: "crackers",
-    name: "即食压缩饼干",
-    cat: "主食",
-    spec: "100 g · 450 kcal",
-    unit: "包",
-    qty: (p) => (Math.min(p.days, p.scene === "war" ? 7 : 3) * p.people * p.kcal) / 450,
-    note: "断炊机动储备，战争与综合方案按 7 天、其余按 3 天等热量另备，最多按计划天数计算，不计入日常营养。搭配安全水和即食罐头，尽快恢复多样膳食。",
   },
   {
     id: "tea-leaves",

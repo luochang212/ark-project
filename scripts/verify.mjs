@@ -19,6 +19,36 @@ assert.equal(combinedPlan.kcal, 2500);
 const coldPlan = switchMode({ ...combinedPlan, kcal: 2650 }, "cold");
 assert.equal(coldPlan.kcal, 2430);
 assert.equal(switchMode(JSON.parse(JSON.stringify(coldPlan)), "combined").kcal, 2650);
+const requiredIds = [
+  "crackers",
+  "water",
+  "bag",
+  "map",
+  "battery",
+  "lamp",
+  "radio",
+  "power",
+  "signal",
+  "aid",
+  "cook",
+];
+for (const [mode, packs] of Object.entries({
+  cold: 17,
+  heat: 14,
+  plague: 14,
+  war: 33,
+  combined: 39,
+})) {
+  for (const level of [0, 1, 2]) {
+    const plan = switchMode({ ...custom, kcal: 2500, level }, mode);
+    const active = catalog.filter((i) => amount(i, plan) > 0);
+    for (const id of requiredIds) assert.equal(active.filter((i) => i.id === id).length, 1, id);
+    const reserve = active.find((i) => i.id === "crackers");
+    assert.equal(amount(reserve, plan), packs);
+    assert(!reserve.nut && !reserve.extra);
+    assert(!calendar(plan).active.includes(reserve));
+  }
+}
 let count = 0;
 for (const scene of scenes)
   for (const level of [0, 1, 2])

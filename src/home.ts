@@ -111,15 +111,16 @@ export const home = [
   ),
 ];
 export const tasks = [
-  ["出门前", ["carry", "docs", "bag", "clothes", "power", "adapter", "med-plan"]],
   [
-    "开火与分装",
-    ["water", "kettle", "cook", "energy", "cutting", "storage", "pouch", "cloth", "seasoning"],
+    "出门前",
+    ["carry", "docs", "bag", "map", "signal", "clothes", "power", "adapter", "med-plan", "aid"],
   ],
+  ["断炊与饮水", ["crackers", "water", "bottle", "jerrycan", "purification"]],
+  ["开火与分装", ["kettle", "cook", "energy", "cutting", "storage", "pouch", "cloth", "seasoning"]],
   [
     "洗漱与换洗",
     ["basin", "brush", "paste", "clipper", "towel", "soap", "dry", "bedding", "linen"],
   ],
-  ["断网生活", ["radio", "lamp", "books", "journal", "offline", "cards"]],
+  ["断网生活", ["radio", "lamp", "battery", "books", "journal", "offline", "cards"]],
   ["首周鲜食", ["cabbage", "carrot", "apple"]],
 ] as const;

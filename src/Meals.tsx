@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
 import type { Item, Plan } from "./model";
+import { crackers, reserveDays } from "./food";
 import { amount, catalog } from "./planner";
 import { calendar, meals, nutrients, type Ingredient } from "./menu";
 import { macros, references, foodCode, gramsFor, familyOf } from "./ration";
@@ -197,6 +198,7 @@ export function Meals({
         ),
       )
     : -1;
+  const reserve = amount(crackers, p);
   const today = days[d - 1];
   const summary = nutrients(today).map((n) => n / multiplier);
   const dishes = meals(today, d);
@@ -402,6 +404,12 @@ export function Meals({
             </tbody>
           </table>
         </div>
+        <button className="detail" onClick={() => show(crackers)}>
+          断炊备用 · {crackers.name}
+          <span>
+            全家 {reserveDays(p)} 天共 {reserve} 包 · 已有 {stock.crackers ?? 0} 包 ›
+          </span>
+        </button>
         <p>
           每人另预留维 C 冲饮 1 条、加碘盐最多 2
           g，按标签和餐中已有钠量调整。调味品、首周鲜食、饮水、断炊备用食品不计入这份常规餐单。烹饪前核对过敏原和能源，按份现做。营养数据为估算。
