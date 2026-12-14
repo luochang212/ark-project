@@ -220,6 +220,7 @@ export function Meals({
             第
             <input
               type="number"
+              inputMode="numeric"
               min={1}
               max={p.days}
               key={d}

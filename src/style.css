@@ -1192,7 +1192,7 @@ article .current {
   .heading {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 32px;
-    grid-template-rows: 47px 36px;
+    grid-template-rows: 47px 40px;
     gap: 4px;
     margin: 5px 0 9px;
     height: auto;
@@ -1230,7 +1230,7 @@ article .current {
     gap: 2px;
   }
   .scenes button {
-    height: 36px;
+    height: 40px;
     gap: 4px;
     font-size: 13px;
     clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
@@ -1256,22 +1256,53 @@ article .current {
     padding: 0;
     border: 0;
   }
+  .counter,
+  .settings .segment,
+  .search,
+  .select {
+    height: 40px;
+  }
   .counter {
     width: 100%;
     justify-content: space-between;
   }
   .counter input {
-    width: 40px;
+    width: 44px;
+    font-size: 16px;
   }
   .counter button {
-    padding: 0 5px;
+    padding: 0;
+    min-width: 40px;
+    justify-content: center;
+  }
+  .settings .counter button {
+    min-width: 0;
+    flex: 1;
   }
   .meal-actions .segment,
   .counter:not(.settings .counter) {
     width: max-content;
   }
+  .workspace {
+    --category-height: 40px;
+    gap: 0;
+  }
+  aside section:first-child {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  aside section:first-child button {
+    height: var(--category-height);
+    justify-content: center;
+    padding: 0;
+    gap: 4px;
+    font-size: 13px;
+  }
+  aside button.current {
+    clip-path: none;
+  }
   .toolbar {
-    height: 47px;
+    height: 52px;
     padding: 0 8px;
     gap: 7px;
   }
@@ -1284,12 +1315,22 @@ article .current {
     min-width: 0;
     padding: 0 8px;
   }
-  .search input {
-    font-size: 13px;
+  .search input,
+  .select select,
+  .meal-panel .meal-actions input {
+    font-size: 16px;
+    min-width: 0;
   }
   .row {
-    grid-template-columns: 26px minmax(0, 1fr) 16% 16% 17% 12px;
-    padding-inline: 8px;
+    grid-template-columns: 40px minmax(0, 1fr) 16% 16% 17% 12px;
+    padding-inline: 0 8px;
+  }
+  .mark {
+    justify-content: center;
+  }
+  .mark input {
+    width: 20px;
+    height: 20px;
   }
   .row .category,
   .mark span {
@@ -1299,6 +1340,7 @@ article .current {
     visibility: hidden;
   }
   .labels {
+    top: calc(2 * var(--category-height) + 10px);
     height: 32px;
     letter-spacing: 0;
   }
@@ -1346,6 +1388,11 @@ article .current {
     margin-inline: -14px;
   }
 }
+@media (max-width: 399px) {
+  aside section:first-child button svg {
+    display: none;
+  }
+}
 @media (max-width: 365px) {
   :root {
     --edge: 8px;
@@ -1360,10 +1407,7 @@ article .current {
   .settings label {
     font-size: 12px;
   }
-  .counter button {
-    padding: 0 4px;
-  }
-  .counter input {
+  .settings .counter input {
     width: 36px;
   }
   .scenes button {

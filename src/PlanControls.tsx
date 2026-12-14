@@ -35,6 +35,7 @@ export function Counter({
         key={value}
         aria-label={label}
         type="number"
+        inputMode="numeric"
         min={min}
         max={max}
         defaultValue={value}

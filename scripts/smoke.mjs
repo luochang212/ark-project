@@ -107,6 +107,29 @@ try {
       console.log(width, download.suggestedFilename());
     }),
   );
+  const phone = await browser.newPage({
+    viewport: { width: 320, height: 700 },
+    isMobile: true,
+    hasTouch: true,
+    offline: true,
+  });
+  phone.setDefaultTimeout(8000);
+  await phone.goto(new URL("../dist/index.html", import.meta.url).href);
+  const categories = phone.locator("aside section").first();
+  assert(await categories.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  assert(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await phone.evaluate(() => window.scrollTo(0, 1200));
+  const header = await phone.locator(".labels").boundingBox();
+  const tabs = await categories.boundingBox();
+  assert(header.y >= tabs.y + tabs.height);
+  await phone.getByRole("button", { name: /居家用品/ }).tap();
+  await phone.locator(".line").filter({ hasText: "指甲剪" }).first().waitFor();
+  await phone
+    .locator(".mark")
+    .first()
+    .tap({ position: { x: 4, y: 20 } });
+  assert(await phone.locator(".mark input").first().isChecked());
+  await phone.close();
   // Serve test revisions without modifying the production artifact.
   let upgrade = "";
   const sw = await readFile(new URL("../dist/sw.js", import.meta.url), "utf8");
