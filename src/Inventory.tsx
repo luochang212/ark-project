@@ -37,12 +37,12 @@ export function Inventory({ plan, inventory, toggle, show, adjust, go }: Props) 
   const { have, missing } = inventory;
   const workspace = useRef<HTMLDivElement>(null);
   const query = q.trim();
-  const rows = (query ? catalog : active).filter(
+  const matches = (query ? catalog : active).filter(
     (i) =>
-      group(i, cat) &&
       (i.name + i.spec + i.cat + i.note).includes(query) &&
       (!filter || (filter === 1 ? missing(i) : need(i) && !missing(i))),
   );
+  const rows = matches.filter((i) => group(i, cat));
   return (
     <div className="workspace" ref={workspace}>
       <aside>
@@ -62,12 +62,11 @@ export function Inventory({ plan, inventory, toggle, show, adjust, go }: Props) 
                   if (panel.getBoundingClientRect().top < 0)
                     panel.scrollIntoView({ block: "start" });
                   choose(j);
-                  search("");
                 }}
               >
                 <I />
                 {g}
-                <small>{active.filter((i) => group(i, j)).length}</small>
+                <small>{matches.filter((i) => group(i, j)).length}</small>
               </button>
             );
           })}

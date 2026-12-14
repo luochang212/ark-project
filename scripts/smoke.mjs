@@ -54,14 +54,24 @@ try {
       await page.keyboard.press("Escape");
       const mark = page.locator(".line input").first();
       await mark.check();
+      await page.getByRole("button", { name: "居家盘点", exact: true }).click();
+      await page.getByLabel("加入首周鲜食").check();
+      await page.getByRole("button", { name: "采购清单", exact: true }).click();
       await mark.uncheck();
       await page.locator(".line button").first().click();
       assert.equal(await page.locator("dialog input").inputValue(), "1");
       assert.equal(await page.locator("dialog tbody tr").count(), 5);
+      await page.locator("dialog input").fill("");
+      await page.locator("dialog input").press("Enter");
+      assert.equal(await page.locator("dialog input").inputValue(), "1");
       await page.keyboard.press("Escape");
       await page.getByText("极热", { exact: true }).first().click();
       await page.locator(".search input").fill("牙刷");
       assert((await page.locator(".line").count()) > 0);
+      assert.equal(
+        await page.locator("aside section button small").first().innerText(),
+        String(await page.locator(".line").count()),
+      );
       await page.locator(".line input").first().check();
       await page.locator("nav button").nth(1).click();
       assert.equal(await page.locator(".stats h2").first().innerText(), "2100 kcal");
@@ -78,6 +88,7 @@ try {
         page.waitForEvent("download"),
         page.getByText("导出 CSV").click(),
       ]);
+      assert.match(await readFile(await download.path(), "utf8"), /千卡\/人\/天/);
       console.log(width, download.suggestedFilename());
     }),
   );
@@ -137,6 +148,20 @@ try {
     await page.locator(".ledger").getByText("小米", { exact: true }).waitFor();
     await click("按已有推演");
     assert((await page.locator(".deficit").count()) > 0);
+    await click("全家");
+    await click("采购清单");
+    await page.locator(".line button").filter({ hasText: "全麦意面" }).first().click();
+    await click("查看用餐日期");
+    await Promise.all(
+      ["按已有推演", "全家"].map(async (name) =>
+        assert.equal(
+          await page.getByRole("button", { name, exact: true }).getAttribute("aria-pressed"),
+          "true",
+        ),
+      ),
+    );
+    await click("调整食材");
+    await page.getByLabel("全麦意面份数").waitFor();
     await click("综合");
     await click("采购清单");
     await page.locator(".search input").fill("包装饮用水");
@@ -145,7 +170,32 @@ try {
     await click("食物成分库");
     await page.getByLabel("查食物成分").fill("169702");
     assert.equal(await page.locator(".ledger tbody tr").count(), 1);
-    console.log("Offline reload and backup round trip passed");
+    await page.evaluate(() =>
+      localStorage.setItem("ark-v1", '{"p":{"days":-1},"stock":{"rice":5}}'),
+    );
+    await page.reload();
+    await page.getByText("存档异常，暂停保存").waitFor();
+    await page.getByLabel("增加人数").click();
+    assert.equal(
+      await page.evaluate(() => JSON.parse(localStorage.getItem("ark-v1")).stock.rice),
+      5,
+    );
+    await click("居家盘点");
+    const [original] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByText("下载异常原存档").click(),
+    ]);
+    assert.equal(
+      await readFile(await original.path(), "utf8"),
+      '{"p":{"days":-1},"stock":{"rice":5}}',
+    );
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.locator("input[type=file]").setInputFiles(await file.path());
+    await page.getByText("已恢复备份").waitFor();
+    await page.reload();
+    await page.getByLabel("加入首周鲜食").waitFor();
+    assert.equal(await page.locator(".bar small").count(), 0);
+    console.log("Offline reload, saved data protection and backup round trip passed");
   } finally {
     await server.close();
   }

@@ -165,6 +165,10 @@ export function Meals({
   focus,
   clear,
   mix,
+  house,
+  setHouse,
+  inventory,
+  setInventory,
 }: {
   p: Plan;
   stock: Record<string, number>;
@@ -173,11 +177,13 @@ export function Meals({
   setDay: (v: number) => void;
   focus: string;
   clear: () => void;
-  mix: () => void;
+  house: boolean;
+  setHouse: (v: boolean) => void;
+  inventory: boolean;
+  setInventory: (v: boolean) => void;
+  mix: (base?: string) => void;
 }) {
   const { active, days, totals } = useMemo(() => calendar(p), [p]);
-  const [house, setHouse] = useState(false);
-  const [inventory, useInventory] = useState(false);
   const multiplier = house ? 1 : p.people;
   const d = Math.min(day, p.days);
   const chosen = active.find((i) => i.id === focus);
@@ -254,7 +260,7 @@ export function Meals({
               </button>
             ))}
           </div>
-          <button className="btn" onClick={mix}>
+          <button className="btn" onClick={() => mix(chosen && familyOf[chosen.id])}>
             调整食材 <ArrowRight />
           </button>
         </div>
@@ -345,7 +351,7 @@ export function Meals({
               <button
                 key={l}
                 aria-pressed={Number(inventory) === j}
-                onClick={() => useInventory(!!j)}
+                onClick={() => setInventory(!!j)}
               >
                 {l}
               </button>

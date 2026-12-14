@@ -6,9 +6,9 @@ import { FoodDetail, Meals, Reference } from "./Meals";
 import { Mix } from "./Mix";
 import { calendar } from "./menu";
 import { familyOf } from "./ration";
-import { HomePage } from "./HomePage";
+import { HomePage, valid } from "./HomePage";
 import { useRoute, useOffline } from "./useWeb";
-import { Activity, useMemo, useEffect, useState, useRef } from "react";
+import { Activity, useMemo, useEffect, useLayoutEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { Printer, Ellipsis, Download, X } from "lucide-react";
 import {
@@ -33,11 +33,17 @@ import "./style.css";
 
 const key = "ark-v1";
 function read() {
+  let raw: string | null = null;
   try {
-    return JSON.parse(localStorage.getItem(key) || "{}");
+    raw = localStorage.getItem(key);
+    if (raw === null) return {};
+    const data = JSON.parse(raw);
+    if (data && valid(data))
+      return { p: data.p as Plan, stock: data.stock as Record<string, number> };
   } catch {
-    return {};
+    // Keep unreadable storage untouched until the user explicitly restores a backup.
   }
+  return { unreadable: true, raw };
 }
 const saved = read();
 function App() {
@@ -46,28 +52,33 @@ function App() {
   );
   const marks = useRef(new Map<string, { previous: number; filled: number }>());
   const [stock, save] = useState<Record<string, number>>(saved.stock || {});
+  const [blocked, block] = useState(!!saved.unreadable);
+  const [house, setHouse] = useState(false);
+  const [useStock, setUseStock] = useState(false);
   const [day, setDay] = useState(1);
   const [focus, locate] = useState("");
   const [panel, switchPanel] = useState(0);
-  const [initial, selectMix] = useState("rice");
+  const [base, selectMix] = useState("rice");
   const status = useOffline();
   const [tab, go] = useRoute(),
     [item, show] = useState<Item | null>(null),
     [error, warn] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (blocked) return;
     try {
       localStorage.setItem(key, JSON.stringify({ p, stock }));
+      warn(false);
     } catch {
       warn(true);
     }
-  }, [p, stock]);
+  }, [p, stock, blocked]);
   useEffect(() => {
     if (item) dialog.current?.showModal();
   }, [item]);
-  function adjust(base = "rice") {
+  function adjust(group = base) {
     dialog.current?.close();
-    selectMix(base);
+    selectMix(group);
     switchPanel(1);
     go(1);
     window.scrollTo(0, 0);
@@ -95,6 +106,7 @@ function App() {
         "人数",
         "天数",
         "生活标准",
+        "千卡/人/天",
         "类别",
         "物资",
         "规格",
@@ -110,6 +122,7 @@ function App() {
         p.people,
         p.days,
         levels[p.level],
+        p.kcal,
         i.cat,
         i.name,
         i.spec,
@@ -141,7 +154,7 @@ function App() {
     <>
       <AppHeader
         tab={tab}
-        status={error ? "保存失败，请导出" : status}
+        status={blocked ? "存档异常，暂停保存" : error ? "保存失败，请备份" : status}
         open={(index) => {
           if (index === 1) switchPanel(0);
           go(index);
@@ -221,7 +234,11 @@ function App() {
             setDay={setDay}
             focus={focus}
             clear={() => locate("")}
-            mix={() => adjust()}
+            house={house}
+            setHouse={setHouse}
+            inventory={useStock}
+            setInventory={setUseStock}
+            mix={adjust}
           />
         ) : tab === 1 ? (
           <>
@@ -235,7 +252,7 @@ function App() {
             {panel === 2 ? (
               <Reference show={show} />
             ) : panel === 1 ? (
-              <Mix show={show} p={p} set={set} stock={stock} initial={initial} key={initial} />
+              <Mix show={show} p={p} set={set} stock={stock} base={base} choose={selectMix} />
             ) : (
               <section className="article nutrients">
                 <div className="ration-title">
@@ -325,7 +342,16 @@ function App() {
             p={p}
             stock={stock}
             show={show}
+            blocked={blocked}
+            original={blocked ? saved.raw : null}
+            setFresh={(fresh) => set({ ...p, fresh })}
             restore={(data) => {
+              block(false);
+              setDay(1);
+              locate("");
+              setHouse(false);
+              setUseStock(false);
+              selectMix("rice");
               set(data.p);
               marks.current.clear();
               save(data.stock);

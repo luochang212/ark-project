@@ -10,7 +10,8 @@ type Props = {
   p: Plan;
   set: (p: Plan) => void;
   stock: Record<string, number>;
-  initial: string;
+  base: string;
+  choose: (base: string) => void;
 };
 type Measures = [number, number, number, number];
 const metrics = ["待购金额", "待购净重", "待购体积", "全期烹饪"];
@@ -165,15 +166,17 @@ function NumberField({
     />
   );
 }
-export function Mix({ show, p, set, stock, initial }: Props) {
-  const [selection, choose] = useState({ initial, base: initial });
-  const selected = selection.initial === initial ? selection.base : initial;
-  const base = bases.includes(selected) ? selected : bases[0];
+export function Mix({ show, p, set, stock, base, choose }: Props) {
   const ids = families[base];
   const portion = shares(p, base);
-  const manual = ids.some((id) => p.weights?.[id] !== undefined);
+  const manual = ids.some((id) => !p.excluded?.includes(id) && (p.weights?.[id] ?? 0) > 0);
   const parts = Object.fromEntries(
-    ids.map((id) => [id, manual ? (p.weights?.[id] ?? 0) : Math.round((portion[id] || 0) * 100)]),
+    ids.map((id) => [
+      id,
+      manual && !p.excluded?.includes(id)
+        ? (p.weights?.[id] ?? 0)
+        : Math.round((portion[id] || 0) * 100),
+    ]),
   );
   const total = totals(p, stock);
   const limits = p.limits ?? empty;
@@ -193,7 +196,7 @@ export function Mix({ show, p, set, stock, initial }: Props) {
   };
   const edit = (newParts: Record<string, number>, exclusions = excluded) => {
     const next = replaceWeights({ ...p, excluded: exclusions }, base, newParts);
-    if (!Object.values(newParts).some((n) => n > 0)) {
+    if (!ids.some((id) => !exclusions.includes(id) && newParts[id] > 0)) {
       const fallback = ids.find((id) => !exclusions.includes(id));
       if (!fallback) return;
       next.weights![fallback] = 1;
@@ -237,7 +240,7 @@ export function Mix({ show, p, set, stock, initial }: Props) {
             key={key}
             aria-pressed={key === base}
             onClick={() => {
-              choose({ initial, base: key });
+              choose(key);
               report("");
             }}
           >

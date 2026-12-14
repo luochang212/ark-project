@@ -6,7 +6,7 @@ import { amount, catalog, scenes, modes } from "./planner";
 import type { Item, Plan } from "./model";
 type Data = { p: Plan; stock: Record<string, number> };
 const range = (x: number, min: number, max: number) => Number.isInteger(x) && x >= min && x <= max;
-function valid(data: Data) {
+export function valid(data: Data) {
   const { p, stock } = data;
   return (
     p &&
@@ -35,27 +35,31 @@ function valid(data: Data) {
     )
   );
 }
+function download(text: string, label: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  a.download = label + "-" + new Date().toISOString().slice(0, 10) + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
 export function HomePage({
   p,
   stock,
   restore,
+  setFresh,
+  blocked,
+  original,
   show,
 }: {
   p: Plan;
   stock: Data["stock"];
+  blocked: boolean;
+  original?: string | null;
   restore: (data: Data) => void;
+  setFresh: (fresh: boolean) => void;
   show: (i: Item) => void;
 }) {
   const [message, notify] = useState("");
-  function backup() {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(
-      new Blob([JSON.stringify({ version: 1, p, stock })], { type: "application/json" }),
-    );
-    a.download = "方舟储备-" + new Date().toISOString().slice(0, 10) + ".json";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  }
   async function load(file: File) {
     try {
       const data = JSON.parse(await file.text());
@@ -76,11 +80,7 @@ export function HomePage({
           <p>核对家中已有物品，点击条目登记库存。这里的数量与采购清单同步。</p>
         </div>
         <label>
-          <input
-            type="checkbox"
-            checked={!!p.fresh}
-            onChange={(e) => restore({ p: { ...p, fresh: e.target.checked }, stock })}
-          />
+          <input type="checkbox" checked={!!p.fresh} onChange={(e) => setFresh(e.target.checked)} />
           加入首周鲜食
         </label>
       </section>
@@ -119,8 +119,23 @@ export function HomePage({
         })}
         <section>
           <h3>数据与设备</h3>
-          <p>数据保存在当前浏览器。换设备或网站地址前先备份，导入后可继续盘点。</p>
-          <button className="detail" onClick={backup}>
+          {blocked ? (
+            <p role="alert">
+              无法读取原存档，已暂停自动保存。当前方案从默认值开始。恢复有效 JSON
+              备份后会覆盖原存档并尝试重新保存。
+            </p>
+          ) : (
+            <p>数据保存在当前浏览器。换设备或网站地址前先备份，导入后可继续盘点。</p>
+          )}
+          {original != null && (
+            <button className="detail" onClick={() => download(original, "方舟储备-异常原存档")}>
+              下载异常原存档 <Download />
+            </button>
+          )}
+          <button
+            className="detail"
+            onClick={() => download(JSON.stringify({ version: 1, p, stock }), "方舟储备")}
+          >
             下载备份 <Download />
           </button>
           <label className="restore">

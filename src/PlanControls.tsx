@@ -42,7 +42,10 @@ export function Counter({
           if (e.key === "Enter") e.currentTarget.blur();
         }}
         onBlur={(e) => {
-          const v = Math.max(min, Math.min(max, Math.round(+e.target.value || min)));
+          const input = e.currentTarget.valueAsNumber;
+          const v = Number.isFinite(input)
+            ? Math.max(min, Math.min(max, Math.round(input)))
+            : value;
           e.target.value = String(v);
           if (v !== value) on(v);
         }}
