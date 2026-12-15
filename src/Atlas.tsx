@@ -3,7 +3,7 @@ import { nutrientSources, per100 } from "./sources";
 import { useState } from "react";
 import type { Item, Plan } from "./model";
 
-import { units, microNames, nutrientSource } from "./nutrients";
+import { units, microNames } from "./nutrients";
 import "./atlas.css";
 
 const topics = [
@@ -289,58 +289,6 @@ export function Atlas({
           )}
         </div>
       </div>
-      <details className="trace">
-        <summary>参考资料与适用范围 · 模型署名</summary>
-        <p>
-          3D 模型来自 Marrow、Z-Anatomy（Gauthier Kervyn 及贡献者）和 BodyParts3D（© DBCLS,
-          Japan）。本项目按营养主题选取、合并、量化和重新着色。改编模型按 CC BY-SA 4.0
-          共享。仅作教学示意，器官与营养素的关联为举例。
-        </p>
-        <a href="https://marrow.akhan.me/credits/" target="_blank" rel="noreferrer">
-          上游模型署名与许可 ↗
-        </a>
-        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">
-          CC BY-SA 4.0 ↗
-        </a>
-        <a href="https://ods.od.nih.gov/factsheets/list-all/" target="_blank" rel="noreferrer">
-          美国国立卫生研究院 · 营养素资料库 ↗
-        </a>
-        <p>
-          干货按干重、罐头按可食重量计算。仅统计常规口粮，按全期实际计划食用量平均到每人每天，不计整包采购余量和断炊储备。供能比按蛋白质、脂肪和碳水每克
-          4、9、4
-          千卡折算后归一化。参考值用于一般健康成人的膳食规划，需结合全天所有饮食判断。图中仅举例说明关联，同一营养素可作用于多个系统。钙、铁和维生素
-          C 需求随年龄、性别及生理阶段变化。未统计的营养素无法据此判断是否充足。
-        </p>
-        {[
-          [
-            "世界卫生组织 · 健康饮食与成人参考量",
-            "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
-          ],
-          [
-            "NIDDK · 消化与吸收",
-            "https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works",
-          ],
-          [
-            "NIDDK · 肾脏与矿物质平衡",
-            "https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work",
-          ],
-          ["NHLBI · 心脏与循环", "https://www.nhlbi.nih.gov/health/heart"],
-          [
-            "NEI · 眼睛与视觉",
-            "https://www.nei.nih.gov/eye-health-information/healthy-vision/how-eyes-work",
-          ],
-          ["Endotext · 人体能量消耗", "https://www.ncbi.nlm.nih.gov/books/NBK278963/"],
-          ["USDA · 食物成分数据库（SR Legacy）", nutrientSource],
-          ...["Calcium", "Iron", "VitaminC", "Potassium"].map((key, i) => [
-            "美国国立卫生研究院 · " + ["钙", "铁", "维生素 C", "钾"][i],
-            "https://ods.od.nih.gov/factsheets/" + key + "-Consumer/",
-          ]),
-        ].map(([label, url]) => (
-          <a href={url} key={url} target="_blank" rel="noreferrer">
-            {label} ↗
-          </a>
-        ))}
-      </details>
     </>
   );
 }

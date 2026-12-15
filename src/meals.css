@@ -134,8 +134,9 @@
   overflow-x: auto;
   margin-top: 10px;
 }
-.library .ledger {
-  max-height: 520px;
+.library > input[type="search"] {
+  width: 100%;
+  max-width: 340px;
 }
 .ledger table {
   border-collapse: separate;

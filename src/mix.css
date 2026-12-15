@@ -25,6 +25,9 @@
   flex: 1;
   min-width: 180px;
 }
+.food-fields input[type="search"] {
+  width: 100%;
+}
 .portion-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 114px 106px 110px 50px;
