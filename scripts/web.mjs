@@ -1,10 +1,26 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-const licenses = ["@endfield-ui/react", "react", "react-dom", "lucide-react"]
-  .map((name) => name + "\n" + readFileSync("node_modules/" + name + "/LICENSE", "utf8"))
+const licenses = [
+  "@endfield-ui/react",
+  "react",
+  "react-dom",
+  "lucide-react",
+  "three",
+  "meshoptimizer",
+]
+  .map(
+    (name) =>
+      name +
+      "\n" +
+      readFileSync(
+        "node_modules/" + name + (name === "meshoptimizer" ? "/LICENSE.md" : "/LICENSE"),
+        "utf8",
+      ),
+  )
   .join("\n");
 // The single file is a copy of this project too, so it carries its own ISC notice.
+const models = readFileSync("MODEL.md", "utf8");
 const notice = readFileSync("LICENSE", "utf8");
 let html = readFileSync("dist/index.html", "utf8");
 // Keep the tab icon when index.html is copied without its asset directory.
@@ -16,7 +32,10 @@ if (/^[a-f0-9]{40}$/i.test(revision ?? ""))
 writeFileSync(
   "dist/index.html",
   // A function replacement keeps "$&" patterns in a license text from rewriting the HTML.
-  html.replace("</body>", () => "<!-- " + licenses + "-->\n<!-- ISC\n" + notice + "-->\n</body>"),
+  html.replace(
+    "</body>",
+    () => "<!-- " + licenses + "\n" + models + "-->\n<!-- ISC\n" + notice + "-->\n</body>",
+  ),
 );
 const assets = ["index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon.svg"];
 const hash = createHash("sha256");

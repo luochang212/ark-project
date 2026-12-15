@@ -1,5 +1,5 @@
 import type { Plan } from "./model";
-import { valid } from "./archive";
+import { validCurrent, decode, snapshot } from "./archive";
 
 const key = "ark-v1";
 let baseline: string | null;
@@ -11,8 +11,8 @@ function read() {
   }
   if (baseline === null) return {};
   try {
-    const data = JSON.parse(baseline);
-    if (valid(data)) return { p: data.p as Plan, stock: data.stock as Record<string, number> };
+    const { p, stock } = decode(JSON.parse(baseline));
+    return { p, stock };
   } catch {
     // 保留无法解析的原文，直到用户明确恢复备份。
   }
@@ -48,7 +48,9 @@ function write(next: string): SaveStatus {
 }
 
 export function persist(p: Plan, stock: Record<string, number>): Promise<SaveStatus> {
-  const next = JSON.stringify({ version: 1, p, stock });
+  const data = { p, stock };
+  if (!validCurrent(data)) return Promise.resolve("failed");
+  const next = JSON.stringify(snapshot(data));
   if (pending) {
     pending.next = next;
     return pending.result;

@@ -1,3 +1,4 @@
+import { nutrientSources } from "../src/sources.ts";
 import assert from "node:assert/strict";
 import {
   switchMode,
@@ -135,7 +136,7 @@ for (const scene of scenes)
         weights: days === 7 ? { flour: 1, quinoa: 3, noodles: 1, peanuts: 1 } : undefined,
       };
       const result = calendar(p);
-      for (const [j, items] of result.days.entries()) {
+      for (const [j, items] of result.entries()) {
         const mealsToday = meals(items, j + 1);
         const parts = mealsToday.flatMap((m) => m.ingredients);
         const target = p.kcal * p.people;
@@ -153,7 +154,7 @@ for (const scene of scenes)
         tested++;
       }
       for (const i of result.active) {
-        const last = result.totals[i.id].at(-1);
+        const last = result.used(i, p.days);
         assert(Math.abs(last - gramsFor(i, p)) < 1e-5);
         assert(last <= amount(i, p) * i.grams + 1e-5);
       }
@@ -196,13 +197,13 @@ assert(!valid({ p: { ...custom, days: -1 }, stock: {} }));
 console.log("combined reserve and archive validation checked");
 
 const mixed = calendar({ ...custom, kcal: 2500, weights: { rice: 1, flour: 1 } });
-for (const dish of meals(mixed.days[99], 100).slice(1, 3)) {
+for (const dish of meals(mixed.at(100), 100).slice(1, 3)) {
   const ids = new Set(dish.ingredients.map(({ item }) => item.id));
   assert(ids.has("rice") && ids.has("flour"));
 }
 const noodles = calendar({ ...custom, weights: { "fdc-169742": 1 } });
 const used = new Set(
-  noodles.days.flatMap((parts, j) =>
+  Array.from(noodles.entries()).flatMap(([j, parts]) =>
     meals(parts, j + 1).flatMap((meal) => meal.ingredients.map(({ item }) => item.id)),
   ),
 );
@@ -245,3 +246,92 @@ for (const scene of [...scenes, "combined"]) {
   assert.deepEqual(plan.n, nutrition(switchMode(custom, scene)));
   assert.deepEqual(plan.active.filter((i) => i.cat === "首周鲜食").map(plan.need), [2, 1, 7]);
 }
+
+for (const p of [standard, { ...standard, people: 4, days: 7 }, war]) {
+  const { active, n } = calculate(p);
+  n.forEach((v, j) => assert(Math.abs(nutrientSources(active, p, j).total - v) < 1e-6));
+  const c = nutrientSources(active, p, 9);
+  assert(c.rows.every((r, i) => i === 0 || (r.value ?? 0) <= (c.rows[i - 1].value ?? 0)));
+  const unknown = nutrientSources([{ ...active.find((i) => i.nut), id: "unknown" }], p, 9);
+  assert.equal(unknown.missing.length, 1);
+  assert.equal(unknown.rows[0].value, null);
+}
+
+const portions = Object.fromEntries(catalog.filter((i) => i.nut).map((i) => [i.id, 0]));
+const values = Array(24).fill(null);
+values[0] = 200;
+values[1] = 0;
+const product = { ...pork, food: { grams: 500, daily: 55, values } };
+const manual = { ...standard, days: 30, people: 2, portions, custom: [product] };
+const restored = JSON.parse(JSON.stringify({ p: manual, stock: { [product.id]: 3 } }));
+assert(valid(restored));
+for (const bad of [
+  { grams: 0 },
+  { daily: -1 },
+  { code: "unknown" },
+  { values: [0] },
+  { values: Array(24).fill(-1) },
+]) {
+  assert(
+    !valid({
+      ...archive,
+      p: { ...manual, custom: [{ ...product, food: { ...product.food, ...bad } }] },
+    }),
+  );
+}
+for (const bad of [{ rice: -1 }, { rice: "10" }, { unknown: 0 }, []])
+  assert(!valid({ ...archive, p: { ...manual, portions: bad } }));
+for (const mode of [...scenes, "combined"]) {
+  const p = switchMode(restored.p, mode);
+  const plan = calculate(p);
+  const i = plan.items.find((row) => row.id === product.id);
+  assert.equal(plan.need(i), 7);
+  assert.equal(ledger(plan, restored.stock).missing(i), 4);
+  assert.equal(nutrientSources(plan.active, p, 1).missing.length, 0);
+  assert.equal(nutrientSources(plan.active, p, 2).missing.length, 1);
+  assert.equal(nutrientSources(plan.active, p, 0).total, 110);
+  assert.equal(nutrition(p)[0], 110);
+  const menu = calendar(p);
+  assert.equal(menu.used(i, p.days), 3300);
+  assert.equal(menu.active.length, 1);
+  assert.equal(
+    meals(menu.at(1), 1)
+      .flatMap((m) => m.ingredients)
+      .reduce((sum, r) => sum + r.g, 0),
+    110,
+  );
+}
+const proxy = { ...manual, custom: [{ ...product, food: { ...product.food, code: "169756" } }] };
+const linked = calculate(proxy);
+assert.equal(nutrientSources(linked.active, proxy, 1).total, 0);
+assert(nutrientSources(linked.active, proxy, 2).total > 0);
+const stocked = { ...manual, custom: [{ ...product, food: { grams: 500, daily: 0 } }] };
+assert.equal(calendar(stocked).active.length, 0);
+assert.equal(calculate(stocked).need(product), 5);
+const unlabeled = {
+  ...manual,
+  custom: [{ ...product, food: { grams: 500, daily: 55 } }],
+  portions: { ...portions, sardines: 13 },
+};
+const schedule = calendar(unlabeled);
+assert.equal(nutrientSources(schedule.active, unlabeled, 0).missing.length, 1);
+assert.equal(
+  schedule.used(
+    schedule.active.find((i) => i.id === product.id),
+    unlabeled.days,
+  ),
+  3300,
+);
+assert.equal(
+  schedule.used(
+    schedule.active.find((i) => i.id === "sardines"),
+    unlabeled.days,
+  ),
+  800,
+);
+assert(
+  Array.from(schedule.entries())
+    .flatMap(([, parts]) => parts)
+    .filter((r) => r.item.id === "sardines")
+    .every((r) => r.g % 100 === 0),
+);

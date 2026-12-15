@@ -1,7 +1,8 @@
+import { bounds } from "./model";
 import notice from "../NOTICE?raw";
 import brand from "../BRAND.md?raw";
 import license from "../LICENSE?raw";
-import { valid, type Data } from "./archive";
+import { decode, snapshot, type Data } from "./archive";
 import { useState, useRef, useEffect } from "react";
 import {
   Database,
@@ -155,6 +156,7 @@ export function HomePage({
         )}
         {editing !== undefined && (
           <CustomEditor
+            plan={p}
             entry={editing}
             stock={editing ? (stock[editing.id] ?? 0) : 0}
             items={catalog}
@@ -205,8 +207,7 @@ export function HomePage({
               <div className="stock-count">
                 <Counter
                   label={i.name + "库存"}
-                  min={0}
-                  max={9999999}
+                  {...bounds.stock}
                   value={have(i)}
                   on={(value) => updateStock(i, value)}
                 />
@@ -274,8 +275,7 @@ function BackupPanel({
     setBusy(true);
     notify("");
     try {
-      const data = JSON.parse(await file.text());
-      if (!valid(data)) throw Error();
+      const data = decode(JSON.parse(await file.text()));
       select({ name: file.name, data });
     } catch {
       notify("无法识别备份，原库存已保留。");
@@ -318,7 +318,7 @@ function BackupPanel({
         <p>{describe(current)}</p>
         <button
           className="btn backup-primary"
-          onClick={() => download(JSON.stringify({ version: 1, ...current }), "方舟计划")}
+          onClick={() => download(JSON.stringify(snapshot(current)), "方舟计划")}
         >
           <Download />
           下载备份

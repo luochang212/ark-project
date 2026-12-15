@@ -10,7 +10,7 @@ import {
   Plus,
 } from "lucide-react";
 import { levels, modes, modeNames, modeOf, switchMode } from "./planner";
-import type { Plan } from "./model";
+import { bounds, type Plan } from "./model";
 type Props = { p: Plan; set: (next: Plan) => void };
 const symbols = [Snowflake, Sun, Biohazard, ShieldAlert, Layers];
 export function Counter({
@@ -89,15 +89,14 @@ export function Settings({ p, set }: Props) {
         <Counter
           value={p.people}
           on={(people) => set({ ...p, people })}
-          min={1}
-          max={50}
+          {...bounds.people}
           label="人数"
         />
         <label>
           <CalendarDays />
           储备天数
         </label>
-        <Counter value={p.days} on={(days) => set({ ...p, days })} min={1} max={730} label="天数" />
+        <Counter value={p.days} on={(days) => set({ ...p, days })} {...bounds.days} label="天数" />
         <label>
           <Layers />
           生活标准

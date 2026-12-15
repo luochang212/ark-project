@@ -1,4 +1,5 @@
 // Bounded verification against integer specifications, independent of the qty functions.
+import { bounds } from "../src/model.ts";
 import assert from "node:assert/strict";
 import {
   amount,
@@ -25,7 +26,7 @@ for (const [, ids] of tasks) for (const id of ids) assert(Object.hasOwn(items, i
 const fdcCodes = new Set(nutrientRefs.map((row) => row.code));
 assert.equal(fdcCodes.size, nutrientRefs.length, "成分库 FDC 编号重复");
 for (const row of nutrientRefs) {
-  assert.equal(row.values.length, 10, row.code);
+  assert.equal(row.values.length, 24, row.code);
   assert(
     row.values.every((v) => v === null || Number.isFinite(v)),
     row.code,
@@ -65,8 +66,8 @@ const plan = (mode, people, days, kcal, level = 1) => ({
 });
 let checked = 0;
 for (const mode of modes)
-  for (let people = 1; people <= 50; people++)
-    for (let days = 1; days <= 730; days++) {
+  for (let people = 1; people <= bounds.people.max; people++)
+    for (let days = 1; days <= 3660; days++) {
       const p = plan(mode, people, days, 2500);
       const liters = mode === "heat" || mode === "combined" ? 6 : 4;
       covers("water", p, liters * people * days, 5);
@@ -89,7 +90,7 @@ console.log(checked, "mode / people / days combinations checked");
 // All longer horizons collapse to the same capped reserve duration.
 let reserves = 0;
 for (const mode of modes)
-  for (let people = 1; people <= 50; people++)
+  for (let people = 1; people <= bounds.people.max; people++)
     for (let days = 1; days <= 8; days++) {
       const p = plan(mode, people, days, 1800);
       const duration = Math.min(days, mode === "combined" || mode === "war" ? 7 : 3);
@@ -108,7 +109,9 @@ for (const mode of modes)
     }
 console.log(reserves, "reserve budgets checked");
 
-const seeds = [1, 2, 3, 6, 7, 8, 13, 14, 15, 30, 59, 90, 179, 180, 181, 365, 730];
+const seeds = [
+  1, 2, 3, 6, 7, 8, 13, 14, 15, 30, 59, 90, 179, 180, 181, 360, 365, 730, 731, 1001, 3661,
+];
 let menus = 0;
 for (const mode of modes)
   for (const level of [0, 1, 2])
@@ -170,7 +173,7 @@ for (const mode of modes)
       const sum = [0, 0, 0, 0, 0],
         grams = {};
       const schedule = calendar(p);
-      for (const [d, parts] of schedule.days.entries()) {
+      for (const [d, parts] of schedule.entries()) {
         let kcal = 0;
         for (const dish of meals(parts, d + 1))
           for (const { item, g } of dish.ingredients) {

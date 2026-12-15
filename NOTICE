@@ -12,6 +12,10 @@ https://creativecommons.org/licenses/by/4.0/
 第三方材料保留各自的权利和许可。USDA FoodData Central 原始数据以 CC0 1.0 发布，本项目的包装换算和估算不代表 USDA 的意见。
 https://fdc.nal.usda.gov/api-guide/
 
-React、React DOM 和 Endfield UI 采用 MIT 许可。Lucide 图标采用 ISC 许可，其中源自 Feather 的图标采用 MIT 许可。GitHub 标识归其权利人所有。
+Three.js、meshoptimizer、React、React DOM 和 Endfield UI 采用 MIT 许可。Lucide 图标采用 ISC 许可，其中源自 Feather 的图标采用 MIT 许可。GitHub 标识归其权利人所有。
+
+3D 人体模型由方舟计划从 Marrow 选取、合并、量化并重新着色，源自 Z-Anatomy（Gauthier Kervyn 及贡献者）和 BodyParts3D（© The Database Center for Life Science, Japan）。改编模型采用 CC BY-SA 4.0。完整署名见 MODEL.md。
+https://marrow.akhan.me/credits/
+https://creativecommons.org/licenses/by-sa/4.0/
 
 本声明仅涉及项目有权授权的内容，不撤回既有许可，也不限制法律允许的使用。

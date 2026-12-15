@@ -78,7 +78,7 @@ export function Inventory({ plan, inventory, toggle, show, adjust, go }: Props) 
           </Viewfinder>
           <dl>
             <div>
-              <dt>日均热量 / 人</dt>
+              <dt>热量目标 / 人</dt>
               <dd>{p.kcal} kcal</dd>
             </div>
             <div>
@@ -87,7 +87,7 @@ export function Inventory({ plan, inventory, toggle, show, adjust, go }: Props) 
             </div>
           </dl>
           <button onClick={() => adjust()}>
-            替换与配比 <ArrowRight />
+            口粮计划 <ArrowRight />
           </button>
           <button onClick={() => go(4)}>
             查看每日餐单 <ArrowRight />

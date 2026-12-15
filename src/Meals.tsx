@@ -1,3 +1,4 @@
+import { per100 } from "./sources";
 import { Dropdown } from "./Dropdown";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
@@ -5,14 +6,16 @@ import type { Item, Plan } from "./model";
 import { crackers, reserveDays } from "./food";
 import { amount, catalog } from "./planner";
 import { calendar, meals, nutrients, type Ingredient } from "./menu";
-import { macros, references, foodCode, gramsFor, familyOf } from "./ration";
-import { nutrientRefs, nutrientSource } from "./nutrients";
+import { macros, references, foodCode, gramsFor } from "./ration";
+import { microNames, units, nutrientRefs, nutrientSource } from "./nutrients";
 import "./meals.css";
 
-const names = [...macros, "钙", "铁", "钾", "钠", "维 C"];
-const unit = (k: number) => (k === 0 ? "kcal" : k < 5 ? "g" : "mg");
+const names = [...macros, ...microNames];
+const unit = (k: number) => units[k];
 const num = (v: number) => Number(v.toFixed(1)).toLocaleString("zh-CN");
 const deficit = (left: number) => left < -1e-6;
+const known = (parts: Ingredient[], k: number) => parts.some((r) => per100(r.item, k) != null);
+const partial = (parts: Ingredient[], k: number) => parts.some((r) => per100(r.item, k) == null);
 function Numbers({ values, offset = 0 }: { values: (number | null)[]; offset?: number }) {
   return (
     <div className="nut-grid">
@@ -20,7 +23,12 @@ function Numbers({ values, offset = 0 }: { values: (number | null)[]; offset?: n
         <div key={names[k + offset]}>
           <small>{names[k + offset]}</small>
           <b>
-            {v === null ? "—" : num(v)} <small>{unit(k + offset)}</small>
+            {v === null
+              ? "—"
+              : k + offset >= 5
+                ? v.toLocaleString("zh-CN", { maximumSignificantDigits: 4 })
+                : num(v)}{" "}
+            <small>{unit(k + offset)}</small>
           </b>
         </div>
       ))}
@@ -30,21 +38,22 @@ function Numbers({ values, offset = 0 }: { values: (number | null)[]; offset?: n
 function Micro({ parts, divisor }: { parts: Ingredient[]; divisor: number }) {
   const missing = new Set<string>();
   const values = names.slice(5).map((name, index) =>
-    parts.reduce((sum, { item, g }) => {
-      const value = references.get(foodCode(item.id))?.values[index + 5];
-      if (value == null) missing.add(name + " / " + item.name);
-      return sum + ((value ?? 0) * g) / 100 / divisor;
-    }, 0),
+    !parts.some((r) => per100(r.item, index + 5) != null)
+      ? null
+      : parts.reduce((sum, { item, g }) => {
+          const value = per100(item, index + 5);
+          if (value == null) missing.add(name + " / " + item.name);
+          return sum + ((value ?? 0) * g) / 100 / divisor;
+        }, 0),
   );
   return (
     <details className="trace">
       <summary>
-        当日矿物质与维生素 C 估算 <ChevronDown aria-hidden="true" />
+        当日矿物质与维生素估算 <ChevronDown aria-hidden="true" />
       </summary>
       <Numbers values={values} offset={5} />
       <p>
-        按 USDA
-        同类食品原料加总，不含调味盐、强化冲饮和烹调损耗。混合蔬菜以冻干红甜椒作参考，配方差异可能很大。
+        按标签和同类食品原料加总，不含调味盐、强化冲饮和烹调损耗。混合蔬菜以冻干红甜椒作参考，配方差异可能很大。
         {missing.size ? "缺测项未计入：" + [...missing].join("、") + "。" : ""}
         请按实物标签核对，不用于判断是否达标。
       </p>
@@ -63,6 +72,22 @@ export function FoodDetail({
   menu: () => void;
 }) {
   const ref = references.get(foodCode(item.id));
+  if (item.food) {
+    const source = item.food.code ? references.get(item.food.code) : undefined;
+    return (
+      <div className="foodDetail">
+        <h3>每 100 g 营养成分</h3>
+        <Numbers values={names.map((_, k) => per100(item, k))} />
+        <p>
+          标签填写项：{names.filter((_, k) => item.food?.values?.[k] != null).join("、") || "无"}。
+          {source ? "其余参考 " + source.name + " · FDC " + source.code + "。" : ""}缺测以横线表示。
+        </p>
+        <button className="btn" onClick={mix}>
+          口粮计划 <ArrowRight />
+        </button>
+      </div>
+    );
+  }
   if (!item.nut)
     return ref ? (
       <div className="foodDetail">
@@ -83,11 +108,9 @@ export function FoodDetail({
         ），并非实物检测值。缺测以横线表示。
       </p>
       <div className="meal-actions">
-        {familyOf[item.id] && (
-          <button className="btn" onClick={mix}>
-            替换与配比 <ArrowRight />
-          </button>
-        )}
+        <button className="btn" onClick={mix}>
+          口粮计划 <ArrowRight />
+        </button>
         {item.qty(p) > 0 && (
           <button className="btn" onClick={menu}>
             查看用餐日期 <ArrowRight />
@@ -109,7 +132,7 @@ export function Reference({ show }: { show: (i: Item) => void }) {
         <a href={nutrientSource} target="_blank" rel="noreferrer">
           USDA FoodData Central ↗
         </a>
-        。缺测以横线表示。含生鲜及熟食，只有配比页收录的常温食品可参与替换。
+        。缺测以横线表示。含生鲜及熟食，可在口粮计划中新增食品并关联参考数据。
       </p>
       <input
         type="search"
@@ -188,26 +211,35 @@ export function Meals({
   setInventory: (v: boolean) => void;
   mix: (base?: string) => void;
 }) {
-  const { active, days, totals } = useMemo(() => calendar(p), [p]);
+  const schedule = useMemo(() => calendar(p), [p]);
+  const { active } = schedule;
   const multiplier = house ? 1 : p.people;
   const d = Math.min(day, p.days);
   const chosen = active.find((i) => i.id === focus);
-  const matching = chosen
-    ? days.flatMap((parts, j) => (parts.some((row) => row.item === chosen) ? [j + 1] : []))
-    : [];
-  const firstShortage = inventory
-    ? days.findIndex((_, index) =>
-        active.some((item) =>
-          deficit((stock[item.id] || 0) * item.grams! - totals[item.id][index + 1]),
-        ),
-      )
-    : -1;
+  const matching = useMemo(() => {
+    const dates: number[] = [];
+    if (chosen) {
+      let cursor = Math.max(0, d - 15);
+      while (dates.length < 32) {
+        const hit = schedule.next(chosen, cursor);
+        if (hit === null) break;
+        dates.push(hit);
+        cursor = hit;
+      }
+    }
+    return dates;
+  }, [chosen, d, schedule]);
+  const firstShortage = useMemo(
+    () => (inventory ? schedule.shortage(stock) : null),
+    [inventory, schedule, stock],
+  );
   const reserve = amount(crackers, p);
-  const today = days[d - 1];
-  const summary = nutrients(today).map((n) => n / multiplier);
+  const today = schedule.at(d);
+  const summary = nutrients(today).map((n, k) => (known(today, k) ? n / multiplier : null));
   const dishes = meals(today, d);
   const viewDay = (v: number) => setDay(Math.min(p.days, Math.max(1, Math.round(v))));
-  const week = Math.floor((d - 1) / 7) * 7;
+  const week = d - 1 - ((d - 1) % 7);
+  const startWeek = Math.max(0, week / 7 - 16);
   return (
     <>
       <section className="meal-panel">
@@ -252,10 +284,13 @@ export function Meals({
             label="选择周次"
             value={week}
             onChange={(start) => viewDay(start + 1)}
-            options={Array.from({ length: Math.ceil(p.days / 7) }, (_, j) => ({
-              value: 7 * j,
-              label: `第 ${j + 1} 周`,
-            }))}
+            options={Array.from(
+              { length: Math.min(33, Math.ceil(p.days / 7) - startWeek) },
+              (_, j) => ({
+                value: 7 * (startWeek + j),
+                label: `第 ${startWeek + j + 1} 周`,
+              }),
+            )}
           />
           <div className="segment">
             {["每人", "全家"].map((l, j) => (
@@ -264,19 +299,13 @@ export function Meals({
               </button>
             ))}
           </div>
-          <button
-            className="btn"
-            disabled={!!chosen && !familyOf[chosen.id]}
-            onClick={() => mix(chosen && familyOf[chosen.id])}
-          >
+          <button className="btn" onClick={() => mix(chosen?.id)}>
             调整食材 <ArrowRight />
           </button>
         </div>
         {chosen && (
           <div className="meal-actions">
-            <b>
-              {chosen.name} · 共 {matching.length} 天
-            </b>
+            <b>{chosen.name} · 附近用餐日期</b>
             <Dropdown
               label="用餐日期"
               placeholder="选择日期"
@@ -288,7 +317,7 @@ export function Meals({
           </div>
         )}
         <div className="week">
-          {days.slice(week, week + 7).map((_, j) => {
+          {Array.from({ length: Math.min(7, p.days - week) }).map((_, j) => {
             const index = week + j + 1;
             return (
               <button
@@ -307,6 +336,16 @@ export function Meals({
           })}
         </div>
         <Numbers values={summary} />
+        {!today.length ? (
+          <p>当天未安排食材，可到口粮计划中添加。</p>
+        ) : (
+          macros.some((_, k) => partial(today, k)) && (
+            <p>
+              以下项目仅合计有数据的食品，全部缺失时显示横线：
+              {macros.filter((_, k) => partial(today, k)).join("、")}。
+            </p>
+          )
+        )}
         <Micro parts={today} divisor={multiplier} />
       </section>
       <div className="dish-list">
@@ -314,7 +353,13 @@ export function Meals({
           <section className="dish" key={slots[j]}>
             <div>
               <b>{slots[j]}</b>
-              <small>{Math.round(nutrients(dish.ingredients)[0] / multiplier)} kcal</small>
+              <small>
+                {partial(dish.ingredients, 0) && known(dish.ingredients, 0) ? "已知 " : ""}
+                {known(dish.ingredients, 0)
+                  ? Math.round(nutrients(dish.ingredients)[0] / multiplier)
+                  : "—"}{" "}
+                kcal
+              </small>
             </div>
             <div className="ingredients">
               {dish.ingredients.map(({ item, g }) => (
@@ -343,8 +388,13 @@ export function Meals({
                   .slice(1)
                   .map((n, k) => (
                     <div key={macros[k + 1]}>
-                      <dt>{macros[k + 1]}</dt>
-                      <dd>{num(n / multiplier)} g</dd>
+                      <dt>
+                        {macros[k + 1]}
+                        {partial(dish.ingredients, k + 1) && known(dish.ingredients, k + 1)
+                          ? "（已知）"
+                          : ""}
+                      </dt>
+                      <dd>{known(dish.ingredients, k + 1) ? num(n / multiplier) : "—"} g</dd>
                     </div>
                   ))}
               </dl>
@@ -370,11 +420,11 @@ export function Meals({
         <div className="first-shortage" role="status">
           {!inventory ? (
             "按采购需求备齐后开始消耗"
-          ) : firstShortage < 0 ? (
+          ) : firstShortage === null ? (
             "已有库存覆盖全期常规餐单"
           ) : (
-            <button onClick={() => viewDay(firstShortage + 1)}>
-              第 {firstShortage + 1} 天首次缺料 · 查看当日缺口 <ArrowRight />
+            <button onClick={() => viewDay(firstShortage)}>
+              第 {firstShortage} 天首次缺料 · 查看当日缺口 <ArrowRight />
             </button>
           )}
         </div>
@@ -392,17 +442,17 @@ export function Meals({
             </thead>
             <tbody>
               {active.map((item) => {
-                const row = totals[item.id],
+                const consumed = schedule.used(item, d),
                   start = (inventory ? stock[item.id] || 0 : amount(item, p)) * item.grams!;
-                const left = start - row[d];
+                const left = start - consumed;
                 return (
                   <tr key={item.id} className={chosen === item ? "current" : ""}>
                     <td>
                       <button onClick={() => show(item)}>{item.name}</button>
                     </td>
                     <td>{num(start)}</td>
-                    <td>{num(row[d] - row[d - 1])}</td>
-                    <td>{num(row[d])}</td>
+                    <td>{num(today.find((r) => r.item.id === item.id)?.g ?? 0)}</td>
+                    <td>{num(consumed)}</td>
                     <td className={deficit(left) ? "deficit" : ""}>
                       {Math.abs(left) < 0.05 ? (deficit(left) ? "缺 <0.1" : "0") : num(left)}
                     </td>

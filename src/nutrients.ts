@@ -1,3 +1,4 @@
+import micros from "./micros.json";
 import data from "./nutri-data.json";
 
 // USDA FoodData Central SR Legacy, April 2018. FDC IDs are preserved for traceability.
@@ -7,42 +8,59 @@ import data from "./nutri-data.json";
 // Nutrient IDs per 100 g: 1008 (kcal), 1003/1004/1005/1079 (g), 1087/1089/1092/1093/1162 (mg).
 // Absent records remain null. Links to generic foods are proxies, not product tests.
 export const nutrientSource = "https://fdc.nal.usda.gov/download-datasets/";
-export const nutrientRefs: { name: string; code: string; values: (number | null)[] }[] = data;
-export const nutrientMap: Record<string, string> = {
-  rice: "169756",
-  oats: "173904",
-  pasta: "169738",
-  lentils: "174284",
-  milk: "171272",
-  sardines: "175139",
-  nuts: "170585",
-  veg: "169373",
-  tomato: "170138",
-  fruit: "174668",
-  canola: "172336",
-  cocoa: "170273",
-  raisins: "168165",
-  millet: "169702",
-  buckwheat: "170286",
-  barley: "170284",
-  flour: "169761",
-  cornmeal: "169697",
-  quinoa: "168874",
-  spaghetti: "168927",
-  noodles: "169755",
-  macaroni: "169736",
-  peas: "172428",
-  chickpeas: "173756",
-  almonds: "170158",
-  walnuts: "170187",
-  peanuts: "173806",
-  olive: "171413",
-  sunflower: "171025",
-  apricot: "173941",
-  dates: "168191",
-  prune: "168162",
-  "iodized-salt": "173468",
-  apple: "171688",
-  cabbage: "169975",
-  carrot: "170393",
-};
+export const nutrientRefs: { name: string; code: string; values: (number | null)[] }[] = data.map(
+  (row) => ({
+    name: row.name,
+    code: row.code,
+    values: [...row.values, ...(micros as Record<string, (number | null)[]>)[row.code]],
+  }),
+);
+export const microNames = [
+  "钙",
+  "铁",
+  "钾",
+  "钠",
+  "维生素 C",
+  "维生素 A",
+  "维生素 D",
+  "维生素 E",
+  "维生素 B1",
+  "维生素 B2",
+  "维生素 B6",
+  "维生素 B12",
+  "叶酸",
+  "镁",
+  "磷",
+  "锌",
+  "铜",
+  "硒",
+  "维生素 K1",
+];
+// Same order as scripts/micros.py, plus the original ten fields.
+export const units = [
+  "kcal",
+  "g",
+  "g",
+  "g",
+  "g",
+  "mg",
+  "mg",
+  "mg",
+  "mg",
+  "mg",
+  "μg RAE",
+  "μg",
+  "mg",
+  "mg",
+  "mg",
+  "mg",
+  "μg",
+  "μg DFE",
+  "mg",
+  "mg",
+  "mg",
+  "mg",
+  "μg",
+  "μg",
+];
+export { nutrientMap } from "./data/references";

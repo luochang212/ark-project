@@ -6,6 +6,7 @@ const stored = (tab) => tab.evaluate(() => JSON.parse(localStorage.getItem("ark-
 // 离线 HTML 是本项目的副本，必须带上本仓库的 ISC 声明与第三方许可。
 const built = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
 assert(built.includes(await readFile(new URL("../LICENSE", import.meta.url), "utf8")));
+assert(built.includes(await readFile(new URL("../MODEL.md", import.meta.url), "utf8")));
 assert.match(built, /Cole Bemis/);
 assert.match(built, /Lucide Icons and Contributors/);
 assert.match(built, /@endfield-ui\/react/);
@@ -110,7 +111,7 @@ try {
       );
       await page.locator(".line input").first().check();
       await page.locator("nav button").nth(1).click();
-      assert.equal(await page.locator(".stats h2").first().innerText(), "2100 kcal");
+      assert.equal(await page.locator(".dose strong").innerText(), "2,100");
       await page.locator("nav button").first().click();
       assert.equal(await page.locator(".search input").inputValue(), "牙刷");
       await page.locator(".search input").fill("");
@@ -280,6 +281,11 @@ try {
     await page.locator(".add-stock").click();
     await page.getByRole("button", { name: "冷冻猪肉", exact: true }).click();
     await page.getByLabel("实有库存", { exact: true }).fill("2");
+    await page.getByLabel("登记为食品").check();
+    await page.getByText("营养信息（选填）").click();
+    await page.getByLabel("搜索同类食品").fill("169756");
+    await page.locator(".food-results button").first().click();
+    await page.getByLabel("蛋白质 · g", { exact: true }).fill("0");
     await page.getByLabel("全家目标", { exact: true }).fill("5");
     await page.locator(".custom-form").getByText("待购 3 包").waitFor();
     await page.getByRole("button", { name: "保存物资" }).click();
@@ -355,6 +361,11 @@ try {
     await page.getByText("已恢复备份").waitFor();
     await page.reload();
     await page.getByRole("button", { name: /冷冻猪肉.*缺 3 包/ }).click();
+    assert.equal(await page.getByLabel("蛋白质 · g", { exact: true }).inputValue(), "0");
+    await page
+      .getByText(/FDC 169756/)
+      .first()
+      .waitFor();
     await removeCustom();
     await openBackup();
     const [file] = await Promise.all([
@@ -435,7 +446,19 @@ try {
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: /抗过敏药.*目标 0 盒/ }).waitFor();
     await click("采购清单");
-    assert.equal(await page.getByLabel("天数", { exact: true }).inputValue(), "180");
+    const horizon = 360;
+    const duration = page.getByLabel("天数", { exact: true });
+    await duration.fill(String(horizon));
+    await duration.press("Enter");
+    await page.getByLabel("更多清单操作").click();
+    const [matrix] = await Promise.all([page.waitForEvent("download"), click("导出需求矩阵")]);
+    assert.equal(matrix.suggestedFilename(), "需求矩阵-1人-" + horizon + "天.csv");
+    const waterRow = (await readFile(await matrix.path(), "utf8"))
+      .split("\r\n")
+      .find((line) => line.startsWith('"water",'));
+    assert(waterRow.includes('"1","' + horizon + '","' + Math.ceil((4 * horizon) / 5) + '"'));
+    await page.reload();
+    assert.equal(await duration.inputValue(), String(horizon));
     await page.locator(".line button").first().click();
     await page.getByText("每 100 g 营养成分").waitFor();
     await click("查看用餐日期");
@@ -445,37 +468,32 @@ try {
     await date.click();
     assert.equal(await page.getByLabel("餐单日期").inputValue(), expectedDay);
     await click("调整食材");
-    const exclude = page.getByLabel("排除小麦粉", { exact: true });
-    await exclude.check();
-    await exclude.uncheck();
-    await click("优渥");
-    assert.equal(await page.getByLabel("藜麦份数").inputValue(), "15");
-    await click("标准");
-    await click("只选小米");
-    const limit = page.getByLabel("待购金额上限");
-    async function checkLimit(input, expected) {
-      await limit.fill(input);
-      await limit.press("Enter");
-      await page.evaluate(() => navigator.locks.request("ark-v1", () => {}));
-      assert.equal(await limit.inputValue(), expected ? String(expected) : "");
-      assert.equal(
-        await page.evaluate(() => JSON.parse(localStorage.getItem("ark-v1")).p.limits[0]),
-        expected,
-      );
-    }
-    await checkLimit("1.15", 1.15);
-    await checkLimit("1.005", 1.01);
-    await checkLimit("0.145", 0.15);
-    await checkLimit("1.449e-1", 0.14);
-    await checkLimit("9.995", 10);
-    await checkLimit("0.0049", 0);
-    await click("锁定本组");
-    await click("预览自动优化");
-    await click("关闭预览");
+    const riceInput = page.getByLabel("真空包装大米每日克数");
+    await riceInput.fill("0");
+    await riceInput.press("Enter");
+    const milletInput = page.getByLabel("小米每日克数");
+    await milletInput.fill("100");
+    await milletInput.press("Enter");
+    await click("＋ 新增食品");
+    await page.getByLabel("食品名称").fill("本地豆干");
+    await page.getByLabel("每包装克数").fill("250");
+    await page.getByLabel("每人每日克数").fill("20");
+    await page.getByText("营养信息（选填）").click();
+    await page.getByLabel("热量 · kcal").fill("170");
+    await click("保存食品");
+    await page.getByLabel("本地豆干每日克数").waitFor();
+    await page.evaluate(() => navigator.locks.request("ark-v1", () => {}));
+    assert.equal(
+      (await stored(page)).p.custom.find((i) => i.name === "本地豆干").food.values[0],
+      170,
+    );
+    await click("营养概览");
+    await page.locator(".topics button").filter({ hasText: "蛋白质" }).click();
+    await page.locator(".reading small").filter({ hasText: "本地豆干" }).waitFor();
     await click("每日餐单");
-    await page.getByLabel("餐单日期").fill("180");
+    await page.getByLabel("餐单日期").fill(String(horizon));
     await page.getByLabel("餐单日期").press("Enter");
-    await page.getByText("第 180 天 · 全家食材消耗").waitFor();
+    await page.getByText("第 " + horizon + " 天 · 全家食材消耗").waitFor();
     assert.equal(await page.locator(".ledger").getByText("真空包装大米").count(), 0);
     await page.locator(".ledger").getByText("小米", { exact: true }).waitFor();
     const mealItems = page.locator(".dish .ingredients button");
@@ -484,7 +502,10 @@ try {
     const dates = await page.locator(".week button").allTextContents();
     assert.deepEqual(
       dates.map((text) => text.replaceAll(" ", "")),
-      ["第176天", "第177天", "第178天", "第179天", "第180天"],
+      Array.from(
+        { length: 1 + ((horizon - 1) % 7) },
+        (_, i) => "第" + (horizon - ((horizon - 1) % 7) + i) + "天",
+      ),
     );
     await click("按已有推演");
     assert((await page.locator(".deficit").count()) > 0);
@@ -501,7 +522,12 @@ try {
       ),
     );
     await click("调整食材");
-    await page.getByLabel("全麦意面份数").waitFor();
+    await page.getByLabel("全麦意面每日克数").waitFor();
+    page.once("dialog", (d) => d.accept());
+    await click("恢复推荐");
+    await page.getByLabel("本地豆干每日克数").evaluate((el) => {
+      if (el.value !== "0") throw Error("reset failed");
+    });
     await click("综合");
     await click("居家盘点");
     const crackers = page.getByLabel("即食压缩饼干库存", { exact: true });
@@ -518,8 +544,47 @@ try {
     await page.locator(".search input").fill("应急口粮");
     await page.locator(".line").filter({ hasText: "22 包" }).first().waitFor();
     await page.locator(".search input").fill("包装饮用水");
-    await page.locator(".line").filter({ hasText: "216 桶" }).first().waitFor();
+    await page
+      .locator(".line")
+      .filter({ hasText: Math.ceil((horizon * 6) / 5) + " 桶" })
+      .first()
+      .waitFor();
     await click("营养分析");
+    const viewer = page.locator(".viewer");
+    await viewer.locator("small").filter({ hasText: "横拖旋转" }).waitFor();
+    assert((await viewer.locator("button:visible").count()) <= 2);
+    await click("图谱设置");
+    const options = viewer.getByRole("group", { name: "图谱选项" });
+    assert.equal(await options.locator("select").count(), 0);
+    await options.getByRole("button", { name: "胸部" }).click();
+    await options.waitFor({ state: "hidden" });
+    await click("图谱设置");
+    await options.getByRole("button", { name: "胸部", pressed: true }).waitFor();
+    await options.getByRole("button", { name: "心脏" }).click();
+    await click("单独查看 · 心脏");
+    await page.locator(".dose").filter({ hasText: "钾" }).waitFor();
+    await viewer.locator("canvas").press("ArrowRight");
+    await click("图谱设置");
+    await click("俯视人体");
+    await options.getByRole("button", { name: "骨架" }).click();
+    await options.getByRole("button", { name: "骨骼" }).click();
+    await page.getByLabel("更多维生素与矿物质").selectOption("16");
+    await page.locator(".dose").filter({ hasText: "维生素 B12" }).waitFor();
+    await page.locator(".topics button").filter({ hasText: "维生素 C" }).click();
+    await page.locator(".reading").filter({ hasText: "冻干红甜椒" }).waitFor();
+    assert.equal(await page.locator(".contribution").count(), 3);
+    assert.equal(
+      await page.locator(".nutrients .forecast, .nutrients .split, .nutrients .stats").count(),
+      0,
+    );
+    await click("图谱设置");
+    await options.getByRole("button", { name: "骨架" }).click();
+    await options.getByRole("button", { name: "骨骼" }).click();
+    await page.locator(".dose").filter({ hasText: "钙" }).waitFor();
+    await page.locator(".contribution small").first().filter({ hasText: "g" }).waitFor();
+    await page.locator(".topics button").filter({ hasText: "蛋白质" }).click();
+    await page.locator(".dose").filter({ hasText: "供能" }).waitFor();
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await click("食物成分库");
     await page.getByLabel("查食物成分").fill("169702");
     assert.equal(await page.locator(".ledger tbody tr").count(), 1);
@@ -574,7 +639,7 @@ try {
       ),
       2,
     );
-    const future = JSON.stringify({ ...legacy, version: 2, batches: [{ qty: 3 }] });
+    const future = JSON.stringify({ ...legacy, version: 3, batches: [{ qty: 3 }] });
     await retired.evaluate((raw) => localStorage.setItem("ark-v1", raw), future);
     await retired.reload();
     await retired.getByText("存档异常，暂停保存").waitFor();
@@ -588,12 +653,24 @@ try {
     const first = await shared.newPage();
     const stale = await shared.newPage();
     await Promise.all([first, stale].map((tab) => tab.goto(server.resolvedUrls.local[0])));
+    const riceNeed = parseInt(
+      await first
+        .locator(".line")
+        .filter({ hasText: "真空包装大米" })
+        .locator(".shortage")
+        .innerText(),
+      10,
+    );
+    assert(riceNeed > 0);
     await first.getByLabel("真空包装大米备齐").check();
-    await first.waitForFunction(() => JSON.parse(localStorage.getItem("ark-v1"))?.stock.rice === 6);
+    await first.waitForFunction(
+      (n) => JSON.parse(localStorage.getItem("ark-v1"))?.stock.rice === n,
+      riceNeed,
+    );
     await stale.getByLabel("增加人数").click();
 
     await stale.evaluate(() => navigator.locks.request("ark-v1", () => {}));
-    assert.equal((await stored(first)).stock.rice, 6);
+    assert.equal((await stored(first)).stock.rice, riceNeed);
     await stale.getByText("其他页面已更新，暂停保存").waitFor();
     await stale.getByRole("button", { name: "居家盘点", exact: true }).first().click();
     await stale.getByText(/请先下载本页备份/).waitFor();
@@ -621,7 +698,14 @@ try {
     const boundary = await browser.newPage();
     await boundary.goto(server.resolvedUrls.local[0]);
     await boundary.evaluate(() => {
-      const p = { scene: "cold", people: 1, days: 180, level: 1, kcal: 2512 };
+      const p = {
+        scene: "cold",
+        people: 1,
+        days: 180,
+        level: 1,
+        kcal: 2512,
+        portions: { lentils: 2500.038 / 49 },
+      };
       const stock = Object.fromEntries(
         [
           "rice",
