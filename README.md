@@ -6,7 +6,7 @@
 <p align="center">
   <a href="https://github.com/luochang212/ark-project/stargazers"><img src="https://img.shields.io/github/stars/luochang212/ark-project?style=flat-square&amp;logo=github&amp;color=f5da00" alt="GitHub Stars" /></a>
   <a href="https://github.com/luochang212/ark-project/forks"><img src="https://img.shields.io/github/forks/luochang212/ark-project?style=flat-square&amp;logo=github&amp;color=f5da00" alt="GitHub Forks" /></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-ISC-f5da00?style=flat-square" alt="ISC 许可" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-ISC-f5da00?style=flat-square" alt="代码采用 ISC 许可" /></a>
   <a href="https://github.com/luochang212/ark-project/actions/workflows/ci.yml"><img src="https://github.com/luochang212/ark-project/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
 </p>
 
@@ -108,6 +108,10 @@ bun run adr:validate
 - [食物成分表](./src/nutri-data.json) 摘自 [USDA FoodData Central](https://fdc.nal.usda.gov/download-datasets/) SR Legacy，保留 FDC 编号和缺失值。部分配给按示例包装估算，矿物质和维 C 参考同类食物，混合蔬菜以冻干红甜椒近似。未计烹调损耗、调味和补充品。
 - 界面使用 [Endfield UI](https://github.com/icaruszezen/endfield-ui) 的组件、设计令牌和纹理（MIT）。
 
-## 开源许可
+## 开源许可与品牌声明
 
-[ISC](./LICENSE)
+- **代码**采用 [ISC 许可证](./LICENSE)，允许商业使用、修改和分发。复制软件时请保留版权与许可声明。
+- **品牌和视觉素材**按[品牌与素材使用指南](./BRAND.md)授权。欢迎分享原版、内部部署和引用截图。公开发布独立衍生产品时，请使用自己的名称与标识。
+- **原创说明文字与生存指南正文**采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hans)。署名示例为「《方舟计划》，Chang Luo，2026，[项目来源](https://github.com/luochang212/ark-project)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)」。如有修改，请注明改动。
+
+完整范围与第三方材料说明见 [NOTICE](./NOTICE)。在网页和离线应用中，打开「居家盘点 → 数据与设备 → 许可与品牌声明」即可查阅。

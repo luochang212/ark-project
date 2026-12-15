@@ -1,0 +1,17 @@
+方舟计划 / Ark Project
+Copyright (c) 2026 Chang Luo
+https://github.com/luochang212/ark-project
+
+软件代码采用 ISC 许可证，允许商业使用、修改和再分发。复制软件时请保留 LICENSE 中的版权和许可声明。
+
+ISC 软件许可不授予项目名称的品牌使用权。Logo、应用图标、指定宣传图、插画和截图按 BRAND.md 单独授权。可以分享原版、个人部署和如实介绍项目。独立发布衍生产品时，请使用自己的名称和标识，避免引起官方关联或背书的误解。
+
+README.md、docs/ 中的原创说明文字，以及“生存指南”中的原创正文采用知识共享署名 4.0 国际许可协议（CC BY 4.0）。转载或改编时请注明作者和来源、附许可链接并标明修改。代码、品牌图形、插画、截图和第三方材料不在这项文字授权内。
+https://creativecommons.org/licenses/by/4.0/
+
+第三方材料保留各自的权利和许可。USDA FoodData Central 原始数据以 CC0 1.0 发布，本项目的包装换算和估算不代表 USDA 的意见。
+https://fdc.nal.usda.gov/api-guide/
+
+React、React DOM 和 Endfield UI 采用 MIT 许可。Lucide 图标采用 ISC 许可，其中源自 Feather 的图标采用 MIT 许可。GitHub 标识归其权利人所有。
+
+本声明仅涉及项目有权授权的内容，不撤回既有许可，也不限制法律允许的使用。

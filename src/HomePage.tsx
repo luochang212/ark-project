@@ -1,3 +1,6 @@
+import notice from "../NOTICE?raw";
+import brand from "../BRAND.md?raw";
+import license from "../LICENSE?raw";
 import { valid, type Data } from "./archive";
 import { useState, useRef, useEffect } from "react";
 import {
@@ -360,6 +363,25 @@ function BackupPanel({
           </>
         )}
         {message && <p role="status">{message}</p>}
+        <details className="legal-notice">
+          <summary>许可与品牌声明</summary>
+          <p>{notice}</p>
+          {brand
+            .trim()
+            .split(/^##? /m)
+            .filter(Boolean)
+            .map((section) => {
+              const [title, ...lines] = section.trim().split("\n");
+              return (
+                <section key={title}>
+                  <h3>{title}</h3>
+                  <p>{lines.join("\n").trim()}</p>
+                </section>
+              );
+            })}
+          <h3>软件许可证</h3>
+          <p lang="en">{license}</p>
+        </details>
       </article>
     </dialog>
   );

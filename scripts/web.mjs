@@ -1,7 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-const license = readFileSync("node_modules/@endfield-ui/react/LICENSE", "utf8");
+const licenses = ["@endfield-ui/react", "react", "react-dom", "lucide-react"]
+  .map((name) => name + "\n" + readFileSync("node_modules/" + name + "/LICENSE", "utf8"))
+  .join("\n");
 // The single file is a copy of this project too, so it carries its own ISC notice.
 const notice = readFileSync("LICENSE", "utf8");
 let html = readFileSync("dist/index.html", "utf8");
@@ -14,10 +16,7 @@ if (/^[a-f0-9]{40}$/i.test(revision ?? ""))
 writeFileSync(
   "dist/index.html",
   // A function replacement keeps "$&" patterns in a license text from rewriting the HTML.
-  html.replace(
-    "</body>",
-    () => "<!-- @endfield-ui/react\n" + license + "-->\n<!-- ISC\n" + notice + "-->\n</body>",
-  ),
+  html.replace("</body>", () => "<!-- " + licenses + "-->\n<!-- ISC\n" + notice + "-->\n</body>"),
 );
 const assets = ["index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon.svg"];
 const hash = createHash("sha256");

@@ -5,7 +5,9 @@ import assert from "node:assert/strict";
 const stored = (tab) => tab.evaluate(() => JSON.parse(localStorage.getItem("ark-v1")));
 // 离线 HTML 是本项目的副本，必须带上本仓库的 ISC 声明与第三方许可。
 const built = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
-assert.match(built, /ISC License/);
+assert(built.includes(await readFile(new URL("../LICENSE", import.meta.url), "utf8")));
+assert.match(built, /Cole Bemis/);
+assert.match(built, /Lucide Icons and Contributors/);
 assert.match(built, /@endfield-ui\/react/);
 const browser = await chromium.launch({ channel: process.env.CI ? undefined : "chrome" });
 try {
@@ -280,6 +282,19 @@ try {
     const firstStock = page.locator(".stock-row").first();
     const beforeBackup = await firstStock.boundingBox();
     await openBackup();
+    const legal = page.locator(".legal-notice");
+    await legal.locator("summary").click();
+    const legalText = await legal.innerText();
+    for (const text of [
+      "CC BY 4.0",
+      "独立发布衍生产品",
+      "public/icon.svg",
+      "ISC License",
+      "Chang Luo",
+    ]) {
+      assert(legalText.includes(text));
+    }
+    await legal.locator("summary").click();
     assert.deepEqual(await firstStock.boundingBox(), beforeBackup);
     const [customFile] = await Promise.all([
       page.waitForEvent("download"),
