@@ -131,9 +131,11 @@
   background: var(--ef-surface-muted);
 }
 .ledger {
-  overflow: auto;
-  max-height: 520px;
+  overflow-x: auto;
   margin-top: 10px;
+}
+.library .ledger {
+  max-height: 520px;
 }
 .ledger table {
   border-collapse: separate;
@@ -235,12 +237,37 @@
   }
 }
 .trace {
-  margin-top: 9px;
+  margin-top: 4px;
   color: var(--ef-ink);
   font-size: 13px;
 }
 .trace summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  list-style: none;
   cursor: pointer;
+}
+.trace summary::-webkit-details-marker {
+  display: none;
+}
+.trace summary::before,
+.trace summary::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+.trace summary:is(:hover, :focus-visible)::before,
+.trace summary:is(:hover, :focus-visible)::after {
+  border-color: currentColor;
+}
+.trace summary svg {
+  width: 16px;
+  height: 16px;
+}
+.trace[open] summary svg {
+  transform: rotate(180deg);
 }
 .trace[open] summary {
   margin-bottom: 10px;

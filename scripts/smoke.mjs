@@ -133,6 +133,12 @@ try {
       await page.getByRole("option", { name: "待购" }).click();
       assert.equal(await page.locator(".line input:checked").count(), 0);
       await page.getByRole("button", { name: "每日餐单", exact: true }).click();
+      const consumption = page.locator(".meal-panel .ledger");
+      assert.equal(
+        await consumption.evaluate((el) => el.scrollHeight - el.clientHeight),
+        0,
+        "全家食材消耗应随页面纵向滚动",
+      );
       const dinner = page.locator(".dish").filter({ hasText: "晚餐" });
       const trigger = dinner.getByRole("button", { name: "本餐营养" });
       const nutrition = dinner.getByRole("group", { name: "晚餐营养" });

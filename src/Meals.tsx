@@ -1,6 +1,6 @@
 import { Dropdown } from "./Dropdown";
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, ArrowRight, ChevronUp } from "lucide-react";
+import { ChevronLeft, ChevronRight, ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
 import type { Item, Plan } from "./model";
 import { crackers, reserveDays } from "./food";
 import { amount, catalog } from "./planner";
@@ -38,7 +38,9 @@ function Micro({ parts, divisor }: { parts: Ingredient[]; divisor: number }) {
   );
   return (
     <details className="trace">
-      <summary>当日矿物质与维生素 C 估算</summary>
+      <summary>
+        当日矿物质与维生素 C 估算 <ChevronDown aria-hidden="true" />
+      </summary>
       <Numbers values={values} offset={5} />
       <p>
         按 USDA
