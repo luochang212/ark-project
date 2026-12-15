@@ -1,6 +1,6 @@
 <div align="center">
   <img src="./public/icon-192.png" width="76" alt="" />
-  <h1>方舟储备</h1>
+  <h1>方舟计划</h1>
   <p>家庭应急物资规划工具 · 从 180 天的采购清单，到每一天的三餐</p>
   <a href="https://github.com/luochang212/ark-reserve/stargazers"><img src="https://img.shields.io/github/stars/luochang212/ark-reserve?style=flat&logo=github" alt="GitHub Stars" /></a>
   <a href="https://github.com/luochang212/ark-reserve/forks"><img src="https://img.shields.io/github/forks/luochang212/ark-reserve?style=flat&logo=github" alt="GitHub Forks" /></a>
@@ -9,7 +9,7 @@
   <p><strong><a href="https://www.luochang.ink/ark-reserve/">打开应用</a></strong>　·　<a href="./plans-180.csv">180 天需求矩阵</a>　·　<a href="#三离线使用与备份">离线使用</a>　·　<a href="https://github.com/luochang212/ark-reserve/issues">反馈问题</a></p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./img/inventory-dark.png" />
-    <img src="./img/inventory-light.png" width="100%" alt="方舟储备采购清单，展示情境、人数、天数、生活标准和各物资的需求、已有与待购数量" />
+    <img src="./img/inventory-light.png" width="100%" alt="方舟计划采购清单，展示情境、人数、天数、生活标准和各物资的需求、已有与待购数量" />
   </picture>
 </div>
 

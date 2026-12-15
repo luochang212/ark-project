@@ -49,12 +49,12 @@ export function AppHeader({
   return (
     <header className="mast">
       <div className="wrap bar">
-        <strong title="方舟储备">
+        <strong title="方舟计划">
           <svg width="30" height="30" viewBox="0 0 40 40" aria-hidden="true">
             <path d="M0 0H32L40 8V40H0Z" fill="var(--ef-action)" />
             <path d="M5 29 17 9l4 7-3 5-1-3-6 11zm10 0L26 11l10 18h-6l-4-8-5 8z" fill="#191919" />
           </svg>
-          <span>方舟储备</span>
+          <span>方舟计划</span>
         </strong>
         <nav aria-label="主导航">
           {order.map((index) => {
@@ -78,7 +78,7 @@ export function AppHeader({
           href="https://github.com/luochang212/ark-reserve"
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="在新标签页打开方舟储备 GitHub 仓库"
+          aria-label="在新标签页打开方舟计划 GitHub 仓库"
         >
           <span>GitHub</span> <ArrowUpRight aria-hidden="true" />
           <svg className="github-mark" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">

@@ -144,13 +144,13 @@ export function HomePage({
             <p>数据保存在当前浏览器。换设备或网站地址前先备份，导入后可继续盘点。</p>
           )}
           {original != null && (
-            <button className="detail" onClick={() => download(original, "方舟储备-异常原存档")}>
+            <button className="detail" onClick={() => download(original, "方舟计划-异常原存档")}>
               下载异常原存档 <Download />
             </button>
           )}
           <button
             className="detail"
-            onClick={() => download(JSON.stringify({ version: 1, p, stock }), "方舟储备")}
+            onClick={() => download(JSON.stringify({ version: 1, p, stock }), "方舟计划")}
           >
             下载备份 <Download />
           </button>

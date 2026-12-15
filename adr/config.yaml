@@ -1,5 +1,5 @@
 context: |
-  方舟储备为离线优先的家庭应急规划应用，采用 React、TypeScript、Vite 和 Bun。
+  方舟计划为离线优先的家庭应急规划应用，采用 React、TypeScript、Vite 和 Bun。
   同时交付 GitHub Pages 和独立 HTML。核心计算与盘点须支持断网，库存按稳定物资 ID 保存。
   使用简体中文，说明决定的原因、取舍以及未来应避免的改动。
 

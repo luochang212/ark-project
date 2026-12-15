@@ -2,7 +2,7 @@
   "name": "ark-reserve",
   "version": "1.0.0",
   "private": true,
-  "description": "方舟储备 · 可离线使用的家庭应急物资规划工具。按极寒、极热、瘟疫、战争或综合方案生成采购清单，联动库存、营养分析与每日餐单，默认规划 180 天。",
+  "description": "方舟计划 · 可离线使用的家庭应急物资规划工具。按极寒、极热、瘟疫、战争或综合方案生成采购清单，联动库存、营养分析与每日餐单，默认规划 180 天。",
   "keywords": [
     "emergency-preparedness",
     "inventory-management",
