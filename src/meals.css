@@ -32,7 +32,6 @@
   padding: 14px 16px;
 }
 .meal-panel p,
-.dish p,
 .library p,
 .foodDetail p {
   font-size: 13px;
@@ -123,8 +122,8 @@
   color: var(--ef-ink);
   justify-content: space-between;
 }
-.dish h3 {
-  margin: 8px 0 10px;
+.dish .ingredients {
+  margin-top: 10px;
 }
 .dish button {
   width: 100%;
@@ -140,9 +139,6 @@
 .dish .ingredients button:hover,
 .week button:hover:not([aria-pressed="true"]) {
   background: var(--ef-surface-muted);
-}
-.dish p {
-  color: var(--gray);
 }
 .ledger {
   overflow: auto;

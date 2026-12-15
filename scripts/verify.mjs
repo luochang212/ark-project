@@ -113,7 +113,7 @@ for (const scene of scenes)
         }
 console.log(catalog.length, "items,", count, "plans validated");
 
-import { calendar, family, meals, nutrients } from "../src/menu.ts";
+import { calendar, meals, nutrients } from "../src/menu.ts";
 import { families, shares, gramsFor, validMix } from "../src/ration.ts";
 const standard = { scene: "cold", level: 1, kcal: 2500, days: 180, people: 1 };
 assert(!validMix({ ...standard, excluded: families.rice }));
@@ -142,15 +142,6 @@ for (const scene of scenes)
           const ratio = nutrients(dish.ingredients)[0] / target;
           assert(ratio > 0.22 && ratio < 0.43);
         }
-        // "其余谷物另煮" must only appear in meals that hold non-flour grains.
-        for (const dish of mealsToday)
-          if (dish.method.includes("其余谷物另煮"))
-            assert(
-              dish.ingredients.some(
-                (x) => family(x.item) === "rice" && !x.item.name.includes("粉"),
-              ),
-              dish.title,
-            );
         for (const { item, g } of items) {
           const used = parts.filter((x) => x.item === item).reduce((v, x) => v + x.g, 0);
           assert(Math.abs(used - g) < 1e-5);
@@ -204,6 +195,14 @@ console.log("combined reserve and archive validation checked");
 
 const mixed = calendar({ ...custom, kcal: 2500, weights: { rice: 1, flour: 1 } });
 for (const dish of meals(mixed.days[99], 100).slice(1, 3)) {
-  assert(dish.title.includes("大米饭和小麦粉饼"), dish.title);
-  assert(dish.method.includes("其余谷物另煮"));
+  const ids = new Set(dish.ingredients.map(({ item }) => item.id));
+  assert(ids.has("rice") && ids.has("flour"));
 }
+const noodles = calendar({ ...custom, weights: { "fdc-169742": 1 } });
+const used = new Set(
+  noodles.days.flatMap((parts, j) =>
+    meals(parts, j + 1).flatMap((meal) => meal.ingredients.map(({ item }) => item.id)),
+  ),
+);
+assert(used.has("fdc-169742"));
+assert(!used.has("pasta") && !used.has("macaroni"));

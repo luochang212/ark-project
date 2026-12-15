@@ -2,7 +2,7 @@ import type { Plan, Item } from "./model.ts";
 import { baseEnergy, families, familyOf, gramsFor, rations } from "./ration.ts";
 
 export type Ingredient = { item: Item; g: number };
-export type Meal = { title: string; method: string; ingredients: Ingredient[] };
+export type Meal = { ingredients: Ingredient[] };
 export const family = (item: Item) => familyOf[item.id] ?? item.id;
 export function nutrients(parts: Ingredient[]) {
   return Array.from({ length: 5 }, (_, k) =>
@@ -64,12 +64,8 @@ export function calendar(p: Plan) {
   }
   return { days, totals, active };
 }
-const label = (parts: Ingredient[], base: string) =>
-  parts
-    .find((r) => family(r.item) === base)
-    ?.item.name.replace(/（.*?）|真空包装|无添加糖|去皮|^干|原味|罐头|全麦|无盐/g, "") ?? "";
 function splitSides(parts: Ingredient[]) {
-  const fish = label(parts, "sardines");
+  const fish = parts.some(({ item }) => family(item) === "sardines");
   const morning: Ingredient[] = [],
     bowl: Ingredient[] = [],
     noodle: Ingredient[] = [],
@@ -91,10 +87,6 @@ function splitSides(parts: Ingredient[]) {
 }
 export function meals(parts: Ingredient[], day: number): Meal[] {
   const { morning, bowl, noodle, snack } = splitSides(parts);
-  const pasta = label(parts, "pasta"),
-    bean = label(parts, "lentils");
-  const fish = label(parts, "sardines"),
-    tomato = label(parts, "tomato");
   const reverse = day % 2 === 0;
   const grains = parts.filter((row) => family(row.item) === "rice");
   const total = nutrients(grains)[0];
@@ -106,50 +98,7 @@ export function meals(parts: Ingredient[], day: number): Meal[] {
     if (share > 1e-7) bowl.push({ ...row, g: row.g * share });
     if (share < 1 - 1e-7) noodle.push({ ...row, g: row.g * (1 - share) });
   }
-  const isFlour = (row: Ingredient) => ["flour", "cornmeal"].includes(row.item.id);
-  const flour = label(grains.filter(isFlour), "rice");
-  const grain = label(
-    grains.filter((row) => !isFlour(row)),
-    "rice",
-  );
-  const staple = (rice: string) =>
-    [grain && grain + rice, flour && flour + "饼"].filter(Boolean).join("和");
-
-  const sauce = tomato ? "番茄" : "什蔬";
-  const grainMethod = flour
-    ? !grain
-      ? "粉类用水调糊后摊饼，两面彻底加热至熟透。"
-      : "粉类用水调糊后摊饼，两面彻底加热至熟透，其余谷物另煮。"
-    : day % 3 === 0
-      ? "谷物加水熬成粥，蔬菜按标签煮熟加入。"
-      : "谷物按品种分别加水焖熟，配煮熟的蔬菜。";
-  const beans = "豆类按包装要求提前浸泡并彻底煮熟，再与主食搭配。";
-  const riceMeal = {
-    title: (fish ? "沙丁鱼" : bean) + "配" + staple(!flour && day % 3 === 0 ? "粥" : "饭"),
-    method: grainMethod + (fish ? "鱼罐头开罐后当餐分完。" : beans),
-    ingredients: bowl,
-  };
-  const pastaMeal = {
-    title: sauce + bean + (pasta || staple(flour ? "饭" : day % 3 ? "焖饭" : "粥")),
-    method:
-      beans +
-      (pasta ? "按包装煮熟面食与蔬菜。" : "") +
-      (share < 1 - 1e-7 ? grainMethod : "") +
-      (tomato ? "番茄整罐入锅煮成浇汁。" : "加油拌匀，趁热食用。"),
-    ingredients: noodle,
-  };
-  return [
-    {
-      title: label(parts, "raisins") + "奶香燕麦",
-      method: "用安全水按说明分别冲调即食燕麦和奶粉，现做现吃。",
-      ingredients: morning,
-    },
-    reverse ? pastaMeal : riceMeal,
-    reverse ? riceMeal : pastaMeal,
-    {
-      title: "水果配" + label(parts, "nuts"),
-      method: "分装坚果，水果开罐后当餐吃完。",
-      ingredients: snack,
-    },
-  ];
+  return [morning, reverse ? noodle : bowl, reverse ? bowl : noodle, snack].map((ingredients) => ({
+    ingredients,
+  }));
 }

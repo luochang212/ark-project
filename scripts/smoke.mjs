@@ -135,7 +135,7 @@ try {
       await nutrition.waitFor({ state: "hidden" });
       assert.deepEqual(await mealLayout(), before);
       await trigger.click();
-      await dinner.locator("h3").click();
+      await dinner.getByText("晚餐", { exact: true }).click();
       await nutrition.waitFor({ state: "hidden" });
       const week = page.getByRole("combobox", { name: "选择周次" });
       await week.click();
@@ -339,6 +339,12 @@ try {
     await page.getByText("第 180 天 · 全家食材消耗").waitFor();
     assert.equal(await page.locator(".ledger").getByText("真空包装大米").count(), 0);
     await page.locator(".ledger").getByText("小米", { exact: true }).waitFor();
+    const mealItems = page.locator(".dish .ingredients button");
+    assert.equal(await mealItems.filter({ hasText: "真空包装大米" }).count(), 0);
+    assert((await mealItems.filter({ hasText: "小米" }).count()) > 0);
+    const weekStaples = await page.locator(".week small").allTextContents();
+    assert(weekStaples.includes("小米"));
+    assert(weekStaples.every((label) => !label.includes("真空包装大米")));
     await click("按已有推演");
     assert((await page.locator(".deficit").count()) > 0);
     await click("全家");

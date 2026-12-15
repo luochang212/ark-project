@@ -1733,7 +1733,7 @@ article h3:before {
   min-height: 29px;
 }
 .dish-list .dish {
-  height: 390px;
+  height: 310px;
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-gutter: stable;
@@ -1833,11 +1833,11 @@ article h3:before {
 }
 @media (max-width: 1040px) {
   .dish-list .dish {
-    height: 300px;
+    height: 220px;
   }
   .dish-list .dish:nth-child(2),
   .dish-list .dish:nth-child(3) {
-    height: 390px;
+    height: 310px;
   }
 }
 @media (max-width: 650px) {
