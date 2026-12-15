@@ -22,6 +22,8 @@
     sans-serif;
   font-variant-numeric: tabular-nums;
   scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 46%, transparent) transparent;
 }
 body {
   min-height: 100dvh;
