@@ -41,9 +41,20 @@
 
 计划和库存保存在浏览器中。网页版和独立文件不自动同步，换设备前请在「居家盘点 → 数据与设备」下载 JSON 备份。[备份与恢复](./docs/usage.md#离线使用与备份)
 
+## 🧰 技术栈
+
+| 模块 | 技术选型 |
+| --- | --- |
+| 前端 | React 19、TypeScript 7 |
+| 组件与样式 | Endfield UI、Tailwind CSS 4、Lucide React |
+| 本地存储与离线缓存 | localStorage 保存方案和库存，Service Worker 缓存网页资源 |
+| 构建 | Vite 8、vite-plugin-singlefile（生成独立 HTML） |
+| 代码检查与测试 | Oxfmt、Oxlint、Playwright |
+| 持续集成与部署 | GitHub Actions、GitHub Pages |
+
 ## 本地开发
 
-项目使用 React、TypeScript、Vite 和 Tailwind CSS。开发环境为 Bun 1.3.14 和 Node.js 24，浏览器测试使用本机 Chrome。
+开发环境为 Bun 1.3.14 和 Node.js 24，浏览器测试使用本机 Chrome。
 
 ```sh
 git clone https://github.com/luochang212/ark-project.git
