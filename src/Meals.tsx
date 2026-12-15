@@ -285,7 +285,6 @@ export function Meals({
             <button onClick={clear}>取消定位</button>
           </div>
         )}
-        <p>按每餐列出的食材和用量自由搭配。点击食材可查看处理提示。</p>
         <div className="week">
           {days.slice(week, week + 7).map((_, j) => {
             const index = week + j + 1;
