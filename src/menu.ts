@@ -91,8 +91,7 @@ function splitSides(parts: Ingredient[]) {
 }
 export function meals(parts: Ingredient[], day: number): Meal[] {
   const { morning, bowl, noodle, snack } = splitSides(parts);
-  const grain = label(parts, "rice"),
-    pasta = label(parts, "pasta"),
+  const pasta = label(parts, "pasta"),
     bean = label(parts, "lentils");
   const fish = label(parts, "sardines"),
     tomato = label(parts, "tomato");
@@ -107,13 +106,18 @@ export function meals(parts: Ingredient[], day: number): Meal[] {
     if (share > 1e-7) bowl.push({ ...row, g: row.g * share });
     if (share < 1 - 1e-7) noodle.push({ ...row, g: row.g * (1 - share) });
   }
-  const flour = grains.some((row) => row.item.name.includes("粉")),
-    // When flour is the only grain of the day there are no "remaining grains" to boil.
-    allFlour = flour && grains.every((row) => row.item.name.includes("粉"));
+  const isFlour = (row: Ingredient) => ["flour", "cornmeal"].includes(row.item.id);
+  const flour = label(grains.filter(isFlour), "rice");
+  const grain = label(
+    grains.filter((row) => !isFlour(row)),
+    "rice",
+  );
+  const staple = (rice: string) =>
+    [grain && grain + rice, flour && flour + "饼"].filter(Boolean).join("和");
 
   const sauce = tomato ? "番茄" : "什蔬";
   const grainMethod = flour
-    ? allFlour
+    ? !grain
       ? "粉类用水调糊后摊饼，两面彻底加热至熟透。"
       : "粉类用水调糊后摊饼，两面彻底加热至熟透，其余谷物另煮。"
     : day % 3 === 0
@@ -121,12 +125,12 @@ export function meals(parts: Ingredient[], day: number): Meal[] {
       : "谷物按品种分别加水焖熟，配煮熟的蔬菜。";
   const beans = "豆类按包装要求提前浸泡并彻底煮熟，再与主食搭配。";
   const riceMeal = {
-    title: (fish ? "沙丁鱼" : bean) + "配" + grain + (flour ? "饼" : day % 3 === 0 ? "粥" : "饭"),
+    title: (fish ? "沙丁鱼" : bean) + "配" + staple(!flour && day % 3 === 0 ? "粥" : "饭"),
     method: grainMethod + (fish ? "鱼罐头开罐后当餐分完。" : beans),
     ingredients: bowl,
   };
   const pastaMeal = {
-    title: sauce + bean + (pasta || grain + (flour ? "饼" : day % 3 ? "焖饭" : "粥")),
+    title: sauce + bean + (pasta || staple(flour ? "饭" : day % 3 ? "焖饭" : "粥")),
     method:
       beans +
       (pasta ? "按包装煮熟面食与蔬菜。" : "") +

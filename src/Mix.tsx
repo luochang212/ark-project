@@ -320,12 +320,12 @@ export function Mix({ show, p, set, stock, base, choose }: Props) {
                 type="checkbox"
                 checked={banned}
                 disabled={!banned && ids.every((k) => k === id || excluded.includes(k))}
-                onChange={() =>
-                  edit(
-                    { ...parts, [id]: 0 },
-                    banned ? excluded.filter((k) => k !== id) : [...excluded, id],
-                  )
-                }
+                onChange={() => {
+                  const next = banned ? excluded.filter((k) => k !== id) : [...excluded, id];
+                  if (ids.some((k) => p.weights?.[k] !== undefined))
+                    edit({ ...parts, [id]: 0 }, next);
+                  else change({ ...p, excluded: next });
+                }}
               />
             </div>
           );

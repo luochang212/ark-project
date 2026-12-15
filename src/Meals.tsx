@@ -12,6 +12,7 @@ import "./meals.css";
 const names = [...macros, "钙", "铁", "钾", "钠", "维 C"];
 const unit = (k: number) => (k === 0 ? "kcal" : k < 5 ? "g" : "mg");
 const num = (v: number) => Number(v.toFixed(1)).toLocaleString("zh-CN");
+const deficit = (left: number) => left < -1e-6;
 function Numbers({ values, offset = 0 }: { values: (number | null)[]; offset?: number }) {
   return (
     <div className="nut-grid">
@@ -194,8 +195,8 @@ export function Meals({
     : [];
   const firstShortage = inventory
     ? days.findIndex((_, index) =>
-        active.some(
-          (item) => totals[item.id][index + 1] > (stock[item.id] || 0) * item.grams! + 1e-6,
+        active.some((item) =>
+          deficit((stock[item.id] || 0) * item.grams! - totals[item.id][index + 1]),
         ),
       )
     : -1;
@@ -403,7 +404,9 @@ export function Meals({
                     <td>{num(start)}</td>
                     <td>{num(row[d] - row[d - 1])}</td>
                     <td>{num(row[d])}</td>
-                    <td className={left < -0.05 ? "deficit" : ""}>{num(left)}</td>
+                    <td className={deficit(left) ? "deficit" : ""}>
+                      {Math.abs(left) < 0.05 ? (deficit(left) ? "缺 <0.1" : "0") : num(left)}
+                    </td>
                     <td>{num(gramsFor(item, p))}</td>
                   </tr>
                 );

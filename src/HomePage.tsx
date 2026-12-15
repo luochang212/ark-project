@@ -1,50 +1,9 @@
-import { validMix } from "./ration";
+import { valid, type Data } from "./archive";
 import { useState } from "react";
 import { Download, Upload, ChevronRight } from "lucide-react";
 import { tasks } from "./home";
-import { amount, catalog, scenes, modes } from "./planner";
-import { medicineIds, type Item, type Plan } from "./model";
-type Data = { version?: number; p: Plan; stock: Record<string, number> };
-const range = (x: number, min: number, max: number) => Number.isInteger(x) && x >= min && x <= max;
-export function valid(data: Data) {
-  // Accept legacy unversioned saves, but never silently downgrade a newer schema.
-  if (!data || (data.version !== undefined && data.version !== 1)) return false;
-  const { p, stock } = data;
-  return (
-    p &&
-    validMix(p) &&
-    scenes.includes(p.scene) &&
-    (p.combined === undefined || typeof p.combined === "boolean") &&
-    (!p.combined || p.scene === "cold") &&
-    (p.targets === undefined ||
-      (p.targets &&
-        typeof p.targets === "object" &&
-        !Array.isArray(p.targets) &&
-        Object.entries(p.targets).every(
-          ([k, v]) => modes.some((mode) => mode === k) && range(v, 1800, 3500),
-        ))) &&
-    (p.medicineBoxes === undefined ||
-      (p.medicineBoxes !== null &&
-        typeof p.medicineBoxes === "object" &&
-        !Array.isArray(p.medicineBoxes) &&
-        Object.entries(p.medicineBoxes).every(
-          ([id, n]) => medicineIds.some((key) => key === id) && range(n, 0, 9999999),
-        ))) &&
-    range(p.people, 1, 50) &&
-    range(p.days, 1, 730) &&
-    range(p.level, 0, 2) &&
-    range(p.kcal, 1800, 3500) &&
-    (p.fresh === undefined || typeof p.fresh === "boolean") &&
-    stock &&
-    typeof stock === "object" &&
-    !Array.isArray(stock) &&
-    Object.entries(stock).every(
-      // Retired or renamed ids stay in the save without being credited, so a catalog
-      // change never turns an existing save into an unreadable one.
-      ([, n]) => range(n, 0, 9999999),
-    )
-  );
-}
+import { amount, catalog } from "./planner";
+import type { Item, Plan } from "./model";
 function download(text: string, label: string) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
@@ -57,6 +16,7 @@ export function HomePage({
   stock,
   restore,
   setFresh,
+  conflict,
   blocked,
   denied,
   original,
@@ -64,10 +24,11 @@ export function HomePage({
 }: {
   p: Plan;
   stock: Data["stock"];
+  conflict: boolean;
   blocked: boolean;
   denied: boolean;
   original?: string | null;
-  restore: (data: Data) => boolean;
+  restore: (data: Data) => Promise<boolean>;
   setFresh: (fresh: boolean) => void;
   show: (i: Item) => void;
 }) {
@@ -78,7 +39,9 @@ export function HomePage({
       // 旧存档与"下载异常原存档"没有 version 字段，结构校验通过即可恢复。
       if (!valid(data)) throw Error();
       if (confirm("用备份中的方案与库存覆盖当前数据？")) {
-        notify(restore(data) ? "已恢复备份" : "已恢复到当前页面，但保存失败，请立即下载备份。");
+        notify(
+          (await restore(data)) ? "已恢复备份" : "已恢复到当前页面，但保存失败，请立即下载备份。",
+        );
       }
     } catch {
       notify("无法识别备份，原库存已保留。");
@@ -131,7 +94,11 @@ export function HomePage({
         })}
         <section>
           <h3>数据与设备</h3>
-          {blocked ? (
+          {conflict ? (
+            <p role="alert">
+              其他页面已更改存档，本页修改未保存。请先下载本页备份，再刷新读取最新存档。
+            </p>
+          ) : blocked ? (
             <p role="alert">
               无法读取原存档，已暂停自动保存。当前方案从默认值开始。恢复有效 JSON
               备份后会覆盖原存档并尝试重新保存。

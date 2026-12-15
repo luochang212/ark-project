@@ -22,6 +22,17 @@ for (const [, ids] of tasks) for (const id of ids) assert(Object.hasOwn(items, i
 // Registry completeness: silent fallbacks elsewhere must not hide data drift.
 // nutrientMap keys must back a catalog item or a substitution candidate, and
 // every extraCode must point at an existing FDC record.
+const fdcCodes = new Set(nutrientRefs.map((row) => row.code));
+assert.equal(fdcCodes.size, nutrientRefs.length, "成分库 FDC 编号重复");
+for (const row of nutrientRefs) {
+  assert.equal(row.values.length, 10, row.code);
+  assert(
+    row.values.every((v) => v === null || Number.isFinite(v)),
+    row.code,
+  );
+}
+for (const [id, code] of Object.entries(nutrientMap))
+  assert(fdcCodes.has(code), "缺少成分记录 " + id + "/" + code);
 const familyIds = new Set(Object.values(families).flat());
 for (const id of Object.keys(nutrientMap))
   assert(catalog.some((i) => i.id === id) || familyIds.has(id), "dead nutrientMap key: " + id);

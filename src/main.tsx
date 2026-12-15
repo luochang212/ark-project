@@ -6,7 +6,9 @@ import { FoodDetail, Meals, Reference } from "./Meals";
 import { Mix } from "./Mix";
 import { calendar } from "./menu";
 import { familyOf } from "./ration";
-import { HomePage, valid } from "./HomePage";
+import { HomePage } from "./HomePage";
+import { saved, persist, flushPending, changedElsewhere, type SaveStatus } from "./storage";
+import { flushSync } from "react-dom";
 import { useRoute, useOffline } from "./useWeb";
 import { Activity, useMemo, useEffect, useLayoutEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -45,34 +47,6 @@ function EmergencyCard() {
   );
 }
 
-const key = "ark-v1";
-function persist(p: Plan, stock: Record<string, number>) {
-  try {
-    localStorage.setItem(key, JSON.stringify({ version: 1, p, stock }));
-    return true;
-  } catch {
-    return false;
-  }
-}
-function read() {
-  let raw: string | null;
-  try {
-    raw = localStorage.getItem(key);
-  } catch {
-    // Storage is blocked rather than corrupt: nothing can be read or written this session.
-    return { denied: true };
-  }
-  if (raw === null) return {};
-  try {
-    const data = JSON.parse(raw);
-    if (data && valid(data))
-      return { p: data.p as Plan, stock: data.stock as Record<string, number> };
-  } catch {
-    // Keep unreadable storage untouched until the user explicitly restores a backup.
-  }
-  return { unreadable: true, raw };
-}
-const saved = read();
 function App() {
   const [p, set] = useState<Plan>(
     saved.p ?? { scene: "cold", level: 1, people: 1, days: defaultDays, kcal: 2500 },
@@ -89,11 +63,53 @@ function App() {
   const status = useOffline();
   const [tab, go] = useRoute(),
     [item, show] = useState<Item | null>(null),
-    [error, warn] = useState(false);
+    [saveStatus, warn] = useState<SaveStatus>("saved");
+  const restoring = useRef<((ok: boolean) => void) | null>(null);
+  const initial = useRef(true);
+  useEffect(() => {
+    function check() {
+      if (!saved.denied && changedElsewhere()) warn("conflict");
+    }
+    function commitInput() {
+      const input = document.activeElement;
+      if (input instanceof HTMLInputElement && input.type === "number") {
+        flushSync(() => input.blur());
+      }
+    }
+    function commit() {
+      commitInput();
+      flushPending();
+    }
+    function visibility() {
+      if (document.hidden) commitInput();
+      else check();
+    }
+    window.addEventListener("pagehide", commit);
+    window.addEventListener("storage", check);
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      window.removeEventListener("pagehide", commit);
+      window.removeEventListener("storage", check);
+      document.removeEventListener("visibilitychange", visibility);
+    };
+  }, []);
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
-    if (blocked || saved.denied) return;
-    warn(!persist(p, stock));
+    if (initial.current) {
+      initial.current = false;
+      return;
+    }
+    if (blocked) return;
+    const done = restoring.current;
+    restoring.current = null;
+    if (saved.denied) {
+      done?.(false);
+      return;
+    }
+    void persist(p, stock).then((result) => {
+      warn(result);
+      done?.(result === "saved");
+    });
   }, [p, stock, blocked]);
   useEffect(() => {
     if (item) dialog.current?.showModal();
@@ -182,9 +198,11 @@ function App() {
             ? "无法访问本地存储，未保存"
             : blocked
               ? "存档异常，暂停保存"
-              : error
-                ? "保存失败，请备份"
-                : status
+              : saveStatus === "conflict"
+                ? "其他页面已更新，暂停保存"
+                : saveStatus === "failed"
+                  ? "保存失败，请备份"
+                  : status
         }
         open={(index) => {
           if (index === 1) switchPanel(0);
@@ -373,6 +391,7 @@ function App() {
             p={p}
             stock={stock}
             show={show}
+            conflict={saveStatus === "conflict"}
             blocked={blocked}
             denied={!!saved.denied}
             original={blocked ? saved.raw : null}
@@ -387,7 +406,9 @@ function App() {
               set(data.p);
               marks.current.clear();
               save(data.stock);
-              return !saved.denied && persist(data.p, data.stock);
+              return new Promise<boolean>((resolve) => {
+                restoring.current = resolve;
+              });
             }}
           />
         ) : (

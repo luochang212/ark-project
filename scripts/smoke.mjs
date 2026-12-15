@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { preview } from "vite";
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
+const stored = (tab) => tab.evaluate(() => JSON.parse(localStorage.getItem("ark-v1")));
 // 离线 HTML 是本项目的副本，必须带上本仓库的 ISC 声明与第三方许可。
 const built = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
 assert.match(built, /ISC License/);
@@ -185,14 +186,30 @@ try {
   // Serve test revisions without modifying the production artifact.
   let upgrade = "";
   const sw = await readFile(new URL("../dist/sw.js", import.meta.url), "utf8");
+  const root = await preview({ preview: { host: "127.0.0.1", port: 0 } });
+  try {
+    const page = await browser.newPage();
+    await page.goto(root.resolvedUrls.local[0]);
+    await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
+    await page.context().setOffline(true);
+    await page.reload();
+    await page.locator(".line").first().waitFor();
+    await page.close();
+  } finally {
+    await root.close();
+  }
+  const base = "/ark-project/";
   const server = await preview({
+    // 单文件插件会覆盖 base，预览时只需提供构建产物。
+    configFile: false,
+    base,
     preview: { host: "127.0.0.1", port: 0 },
     plugins: [
       {
         name: "test-worker-upgrade",
         configurePreviewServer(previewServer) {
           previewServer.middlewares.use((req, res, next) => {
-            if (!upgrade || req.url !== "/sw.js") return next();
+            if (!upgrade || req.url !== base + "sw.js") return next();
             res.setHeader("Content-Type", "text/javascript");
             res.end(sw.replace(/const version="[^"]+"/, `const version="${upgrade}"`));
           });
@@ -201,6 +218,7 @@ try {
     ],
   });
   try {
+    assert.equal(new URL(server.resolvedUrls.local[0]).pathname, base);
     const page = await browser.newPage();
     page.setDefaultTimeout(10000);
     await page.goto(server.resolvedUrls.local[0] + "#home");
@@ -268,11 +286,18 @@ try {
     await date.click();
     assert.equal(await page.getByLabel("餐单日期").inputValue(), expectedDay);
     await click("调整食材");
+    const exclude = page.getByLabel("排除小麦粉", { exact: true });
+    await exclude.check();
+    await exclude.uncheck();
+    await click("优渥");
+    assert.equal(await page.getByLabel("藜麦份数").inputValue(), "15");
+    await click("标准");
     await click("只选小米");
     const limit = page.getByLabel("待购金额上限");
     async function checkLimit(input, expected) {
       await limit.fill(input);
       await limit.press("Enter");
+      await page.evaluate(() => navigator.locks.request("ark-v1", () => {}));
       assert.equal(await limit.inputValue(), expected ? String(expected) : "");
       assert.equal(
         await page.evaluate(() => JSON.parse(localStorage.getItem("ark-v1")).p.limits[0]),
@@ -373,6 +398,7 @@ try {
     assert.equal(await retired.locator(".bar small").count(), 0);
     assert.equal(await retired.getByLabel("人数", { exact: true }).inputValue(), "2");
     await retired.getByLabel("增加人数").click();
+    await retired.evaluate(() => navigator.locks.request("ark-v1", () => {}));
     assert.equal(
       await retired.evaluate(
         () => JSON.parse(localStorage.getItem("ark-v1")).stock["retired-item"],
@@ -384,9 +410,78 @@ try {
     await retired.reload();
     await retired.getByText("存档异常，暂停保存").waitFor();
     await retired.getByLabel("增加人数").click();
+    await retired.evaluate(() => navigator.locks.request("ark-v1", () => {}));
     assert.equal(await retired.evaluate(() => localStorage.getItem("ark-v1")), future);
     await retired.close();
 
+    // 旧页面不能用整份快照覆盖其他页面登记的库存。
+    const shared = await browser.newContext();
+    const first = await shared.newPage();
+    const stale = await shared.newPage();
+    await Promise.all([first, stale].map((tab) => tab.goto(server.resolvedUrls.local[0])));
+    await first.getByLabel("真空包装大米备齐").check();
+    await first.waitForFunction(() => JSON.parse(localStorage.getItem("ark-v1"))?.stock.rice === 6);
+    await stale.getByLabel("增加人数").click();
+
+    await stale.evaluate(() => navigator.locks.request("ark-v1", () => {}));
+    assert.equal((await stored(first)).stock.rice, 6);
+    await stale.getByText("其他页面已更新，暂停保存").waitFor();
+    await stale.getByRole("button", { name: "居家盘点", exact: true }).first().click();
+    await stale.getByText(/请先下载本页备份/).waitFor();
+    const [draft] = await Promise.all([
+      stale.waitForEvent("download"),
+      stale.getByText("下载备份").click(),
+    ]);
+    assert.equal(JSON.parse(await readFile(await draft.path(), "utf8")).p.people, 2);
+    await stale.getByRole("button", { name: "采购清单", exact: true }).first().click();
+    await stale.getByLabel("真空包装大米备齐").waitFor();
+    await stale.reload();
+    assert(await stale.getByLabel("真空包装大米备齐").isChecked());
+    await stale.getByLabel("天数", { exact: true }).fill("93");
+    await stale.reload();
+    assert.equal((await stored(stale)).p.days, 93);
+    await stale.locator(".line button").first().click();
+    await stale.getByLabel("库存", { exact: true }).fill("3");
+    await stale.reload();
+    assert.equal((await stored(stale)).stock.rice, 3);
+    assert.equal((await stored(stale)).p.people, 1);
+    await shared.close();
+
+    const boundary = await browser.newPage();
+    await boundary.goto(server.resolvedUrls.local[0]);
+    await boundary.evaluate(() => {
+      const p = { scene: "cold", people: 1, days: 180, level: 1, kcal: 2512 };
+      const stock = Object.fromEntries(
+        [
+          "rice",
+          "millet",
+          "buckwheat",
+          "oats",
+          "milk",
+          "sardines",
+          "nuts",
+          "walnuts",
+          "veg",
+          "tomato",
+          "fruit",
+          "pasta",
+          "macaroni",
+          "peas",
+          "raisins",
+          "dates",
+          "canola",
+          "cocoa",
+        ].map((id) => [id, 1000]),
+      );
+      stock.lentils = 5;
+      localStorage.setItem("ark-v1", JSON.stringify({ p, stock }));
+    });
+    await boundary.reload();
+    await boundary.getByRole("button", { name: "每日餐单", exact: true }).first().click();
+    await boundary.getByText("按已有推演").click();
+    await boundary.getByText(/第 49 天首次缺料/).click();
+    assert.equal(await boundary.locator(".ledger .deficit").innerText(), "缺 <0.1");
+    await boundary.close();
     // 存储被拒绝必须如实提示，而不是报成存档损坏。
     const denied = await browser.newPage();
     await denied.addInitScript(() => {

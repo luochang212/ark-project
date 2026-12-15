@@ -175,7 +175,7 @@ assert.equal(amount(reserveItem, { ...low, combined: false, scene: "war", kcal: 
 assert.equal(amount(reserveItem, low), 47);
 assert.throws(() => switchMode(custom, "nope"));
 
-import { valid } from "../src/HomePage.tsx";
+import { valid } from "../src/archive.ts";
 const archive = { p: custom, stock: { rice: 2 } };
 assert(valid(archive));
 assert(valid({ ...archive, version: 1 }));
@@ -201,3 +201,9 @@ assert(!valid({ ...archive, stock: { rice: -1 } }));
 assert(!valid({ ...archive, stock: [] }));
 assert(!valid({ p: { ...custom, days: -1 }, stock: {} }));
 console.log("combined reserve and archive validation checked");
+
+const mixed = calendar({ ...custom, kcal: 2500, weights: { rice: 1, flour: 1 } });
+for (const dish of meals(mixed.days[99], 100).slice(1, 3)) {
+  assert(dish.title.includes("大米饭和小麦粉饼"), dish.title);
+  assert(dish.method.includes("其余谷物另煮"));
+}

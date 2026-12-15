@@ -1,13 +1,7 @@
 import { writeFileSync } from "node:fs";
-import {
-  defaultDays,
-  catalog,
-  modes,
-  modeNames,
-  levels,
-  defaults,
-  amount,
-} from "../src/planner.ts";
+import { catalog, modes, modeNames, levels, defaults, amount } from "../src/planner.ts";
+// README 与 CI 约定发布固定的 180 天矩阵。
+const matrixDays = 180;
 const plans = modes.flatMap((scene, j) =>
   levels.map((l, level) => ({
     scene: scene === "combined" ? "cold" : scene,
@@ -15,7 +9,7 @@ const plans = modes.flatMap((scene, j) =>
     level,
     kcal: defaults[scene],
     people: 1,
-    days: defaultDays,
+    days: matrixDays,
     label: modeNames[j] + l,
   })),
 );
@@ -29,7 +23,7 @@ const lines = [
   ),
 ];
 writeFileSync(
-  `plans-${defaultDays}.csv`,
+  `plans-${matrixDays}.csv`,
   "\ufeff" +
     lines
       .map((line) => line.map((x) => '"' + String(x).replaceAll('"', '""') + '"').join(","))
