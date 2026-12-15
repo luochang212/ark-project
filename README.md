@@ -6,7 +6,7 @@
   <a href="https://github.com/luochang212/ark-project/forks"><img src="https://img.shields.io/github/forks/luochang212/ark-project?style=flat&logo=github" alt="GitHub Forks" /></a>
   <a href="https://github.com/luochang212/ark-project/actions/workflows/ci.yml"><img src="https://github.com/luochang212/ark-project/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
   <a href="https://www.luochang.ink/ark-project/"><img src="https://img.shields.io/badge/PWA-Offline%20Ready-f5da00?style=flat&logo=pwa" alt="支持离线使用" /></a>
-  <p><strong><a href="https://www.luochang.ink/ark-project/">打开应用</a></strong>　·　<a href="./plans-180.csv">180 天需求矩阵</a>　·　<a href="#三离线使用与备份">离线使用</a>　·　<a href="https://github.com/luochang212/ark-project/issues">反馈问题</a></p>
+  <p><strong><a href="https://www.luochang.ink/ark-project/">打开应用</a></strong>　·　<a href="https://www.luochang.ink/ark-project/adr/">决策档案</a>　·　<a href="./plans-180.csv">180 天需求矩阵</a>　·　<a href="#三离线使用与备份">离线使用</a>　·　<a href="https://github.com/luochang212/ark-project/issues">反馈问题</a></p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./img/inventory-dark.png" />
     <img src="./img/inventory-light.png" width="100%" alt="方舟计划采购清单，展示情境、人数、天数、生活标准和各物资的需求、已有与待购数量" />

@@ -219,6 +219,26 @@ try {
   });
   try {
     assert.equal(new URL(server.resolvedUrls.local[0]).pathname, base);
+    const atlas = await browser.newPage({ reducedMotion: "reduce" });
+    atlas.setDefaultTimeout(6000);
+    await atlas.goto(server.resolvedUrls.local[0] + "adr/");
+    assert.equal(await atlas.locator("html").getAttribute("data-atlas-theme"), "signal");
+    assert.equal(await atlas.locator("h1").innerText(), "方舟计划");
+    await atlas.context().setOffline(true);
+    const card = atlas.locator("#cards-view .decision-card").first();
+    const title = await card.locator("h3").innerText();
+    async function checkAtlas(width) {
+      await atlas.setViewportSize({ width, height: 900 });
+      assert(await atlas.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await atlas.locator("#directory-search").fill(title);
+      await card.click();
+      await atlas.locator("#reader[open]").getByText(title, { exact: true }).first().waitFor();
+      await atlas.keyboard.press("Escape");
+      await atlas.locator("#reader").waitFor({ state: "hidden" });
+    }
+    await checkAtlas(1280);
+    await checkAtlas(390);
+    await atlas.close();
     const page = await browser.newPage();
     page.setDefaultTimeout(10000);
     await page.goto(server.resolvedUrls.local[0] + "#home");

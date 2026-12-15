@@ -1,4 +1,5 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 const license = readFileSync("node_modules/@endfield-ui/react/LICENSE", "utf8");
 // The single file is a copy of this project too, so it carries its own ISC notice.
@@ -30,4 +31,15 @@ writeFileSync(
     JSON.stringify(assets) +
     ";\n" +
     worker,
+);
+
+// 决策档案独立发布，不增加应急应用的预缓存体积。
+const atlas = execFileSync("adrkit", ["atlas", "--theme", "signal", "--lang", "zh"], {
+  encoding: "utf8",
+  maxBuffer: 16 * 1024 * 1024,
+});
+mkdirSync("dist/adr", { recursive: true });
+writeFileSync(
+  "dist/adr/index.html",
+  atlas.replace(/(<title>|<h1>|<span class="page-brand">)ark-project/g, "$1方舟计划"),
 );
