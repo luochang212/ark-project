@@ -75,7 +75,7 @@ export function AppHeader({
         {status && <small role="alert">{status}</small>}
         <a
           className="repo-link"
-          href="https://github.com/luochang212/ark-reserve"
+          href="https://github.com/luochang212/ark-project"
           target="_blank"
           rel="noopener noreferrer"
           aria-label="在新标签页打开方舟计划 GitHub 仓库"
