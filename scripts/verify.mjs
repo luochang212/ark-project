@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import {
   switchMode,
+  calculate,
+  ledger,
   amount,
   catalog,
   defaults,
@@ -206,3 +208,40 @@ const used = new Set(
 );
 assert(used.has("fdc-169742"));
 assert(!used.has("pasta") && !used.has("macaroni"));
+
+const pork = {
+  id: "custom-" + "a".repeat(32),
+  name: "冷冻猪肉",
+  spec: "500 g",
+  unit: "包",
+  target: 5,
+  frozen: true,
+};
+for (const bad of [
+  [pork, pork],
+  [pork, { ...pork, id: "custom-" + "b".repeat(32), name: " 冷冻猪肉 " }],
+  [{ ...pork, name: catalog[0].name, spec: catalog[0].spec }],
+  [{ ...pork, id: "rice" }],
+  [{ ...pork, target: -1 }],
+  [{ ...pork, unit: "" }],
+  [{ ...pork, frozen: 2 }],
+  [null],
+]) {
+  assert(!valid({ ...archive, p: { ...custom, custom: bad } }));
+}
+assert(
+  valid({
+    ...archive,
+    p: { ...custom, custom: [pork, { ...pork, id: "custom-" + "b".repeat(32), spec: "1 kg" }] },
+  }),
+);
+const household = { ...custom, custom: [pork], fresh: false };
+assert(valid({ ...archive, p: household }));
+for (const scene of [...scenes, "combined"]) {
+  const plan = calculate(switchMode(household, scene));
+  const meat = plan.active.find((i) => i.id === pork.id);
+  assert.equal(plan.need(meat), 5);
+  assert.equal(ledger(plan, { [pork.id]: 2 }).missing(meat), 3);
+  assert.deepEqual(plan.n, nutrition(switchMode(custom, scene)));
+  assert.deepEqual(plan.active.filter((i) => i.cat === "首周鲜食").map(plan.need), [2, 1, 7]);
+}

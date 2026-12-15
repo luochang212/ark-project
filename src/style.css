@@ -63,10 +63,7 @@ label,
 .detail,
 .heading,
 .scenes,
-.homeintro,
-.restore,
-.tasks h3,
-.tasks span {
+.restore {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -857,7 +854,6 @@ aside button.current small {
 .article,
 .library,
 .mix,
-.tasks section,
 .dish,
 .meal-panel {
   background: var(--paper);
@@ -882,8 +878,7 @@ article h3 {
 .article > p {
   max-width: 95ch;
 }
-.stats,
-.tasks {
+.stats {
   display: grid;
   gap: 12px;
 }
@@ -914,37 +909,6 @@ article h3 {
 }
 .detail span {
   text-align: right;
-}
-.homeintro,
-.tasks h3 {
-  justify-content: space-between;
-}
-.homeintro {
-  flex-wrap: wrap;
-  padding: 13px 18px;
-}
-.homeintro label {
-  margin: 0;
-}
-.homeintro p {
-  margin: 4px 0 0;
-}
-.tasks {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-top: 12px;
-}
-.tasks section {
-  padding: 14px 18px;
-}
-.tasks h3 {
-  margin: 0 0 10px;
-}
-.tasks h3 small {
-  font-family: var(--mono);
-}
-.tasks span {
-  color: var(--gray);
-  white-space: nowrap;
 }
 .restore {
   position: relative;
@@ -1220,9 +1184,6 @@ article .current {
   }
   .settings {
     margin-bottom: 5px;
-  }
-  .tasks {
-    grid-template-columns: 1fr;
   }
   .row {
     grid-template-columns: 56px minmax(0, 1.9fr) 1.1fr repeat(3, 0.9fr) 14px;
@@ -1532,9 +1493,6 @@ article .current {
   .dish-list {
     grid-template-columns: 1fr;
   }
-  .tasks section {
-    padding: 12px;
-  }
   .detail span {
     max-width: 48%;
   }
@@ -1633,7 +1591,6 @@ article .current {
 }
 .split h3,
 .guide > h3,
-.tasks h3,
 article h3 {
   display: flex;
   align-items: center;
@@ -1641,7 +1598,6 @@ article h3 {
 }
 .split h3:before,
 .guide > h3:before,
-.tasks h3:before,
 article h3:before {
   content: "";
   display: inline-block;
@@ -1651,9 +1607,6 @@ article h3:before {
   background: var(--ink);
   box-shadow: 3px 0 var(--signal);
   margin-right: 4px;
-}
-.tasks h3 small {
-  margin-left: auto;
 }
 .split h3:first-child {
   margin-top: 4px;

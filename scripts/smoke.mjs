@@ -51,6 +51,7 @@ try {
       });
       assert.deepEqual(shifts, []);
       const tier = (label) => page.getByRole("button", { name: label, exact: true }).click();
+      await tier("极寒");
       await tier("基础");
       assert.equal(await page.getByLabel("牙线备齐").count(), 0);
       await tier("优渥");
@@ -72,7 +73,23 @@ try {
       assert.notEqual(corner, "none");
       await page.getByRole("button", { name: "居家盘点", exact: true }).click();
       assert.equal(await inventoryTab.evaluate((el) => getComputedStyle(el).clipPath), corner);
-      await page.getByLabel("加入首周鲜食").check();
+      const stockSearch = page.getByLabel("搜索库存");
+      await stockSearch.fill("遮阳帘");
+      const shade = page.getByLabel("遮阳帘与遮阳网库存", { exact: true });
+      await shade.click();
+      await shade.fill("2");
+      await shade.press("Enter");
+      await page.getByRole("button", { name: /^计划外库存/ }).click();
+      assert.equal(await shade.inputValue(), "2");
+      await page.getByRole("button", { name: "极热", exact: true }).click();
+      assert.equal(await shade.count(), 0);
+      await page.getByRole("button", { name: /^有库存/ }).click();
+      assert.equal(await shade.inputValue(), "2");
+      await page.locator(".stock-gap").getByText("已备齐").waitFor();
+      await page.getByLabel("减少遮阳帘与遮阳网库存").click();
+      assert.equal(await shade.inputValue(), "1");
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.getByRole("button", { name: "极寒", exact: true }).click();
       await page.getByRole("button", { name: "采购清单", exact: true }).click();
       await mark.uncheck();
       await page.locator(".line button").first().click();
@@ -244,37 +261,114 @@ try {
     await page.goto(server.resolvedUrls.local[0] + "#home");
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     assert.equal(await page.locator(".bar small, .bar .lucide-hard-drive").count(), 0);
-    await page.getByLabel("加入首周鲜食").check();
     await page.getByRole("button", { name: "切换暗色" }).click();
     await page.context().setOffline(true);
     await page.reload();
-    await page.getByRole("button", { name: /卷心菜/ }).waitFor();
+    await page.locator(".stock-name").filter({ hasText: "卷心菜" }).waitFor();
+
     await page.getByRole("button", { name: "切换暗色", pressed: true }).waitFor();
     await page.getByRole("button", { name: "切换亮色", pressed: false }).waitFor();
     assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+    await page.locator(".add-stock").click();
+    await page.getByRole("button", { name: "冷冻猪肉", exact: true }).click();
+    await page.getByLabel("实有库存", { exact: true }).fill("2");
+    await page.getByLabel("全家目标", { exact: true }).fill("5");
+    await page.locator(".custom-form").getByText("待购 3 包").waitFor();
+    await page.getByRole("button", { name: "保存物资" }).click();
+    await page.getByRole("button", { name: /冷冻猪肉.*缺 3 包/ }).waitFor();
+    const openBackup = () => page.getByRole("button", { name: "数据与设备", exact: true }).click();
+    const firstStock = page.locator(".stock-row").first();
+    const beforeBackup = await firstStock.boundingBox();
+    await openBackup();
+    assert.deepEqual(await firstStock.boundingBox(), beforeBackup);
+    const [customFile] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "下载备份", exact: true }).click(),
+    ]);
+    await page.keyboard.press("Escape");
+    assert.deepEqual(await firstStock.boundingBox(), beforeBackup);
+    await page.getByRole("button", { name: "采购清单", exact: true }).click();
+    await page.locator(".search input").fill("冷冻猪肉");
+    assert.equal(await page.locator(".line .shortage").innerText(), "3 包");
+    await page.getByLabel("冷冻猪肉备齐").check();
+    await page.locator(".search input").fill("");
+    await page.getByRole("button", { name: "居家盘点", exact: true }).click();
+    await page.getByRole("button", { name: /冷冻猪肉.*已备齐/ }).click();
+    await page.getByLabel("物资名称", { exact: true }).fill("冷冻猪肉块");
+    await page.getByRole("button", { name: "保存物资" }).click();
+    await page.getByRole("button", { name: "采购清单", exact: true }).click();
+    const renamed = page.getByLabel("冷冻猪肉块备齐");
+    await renamed.uncheck();
+    assert.equal(
+      await page
+        .locator(".line")
+        .filter({ hasText: "冷冻猪肉块" })
+        .locator(".shortage")
+        .innerText(),
+      "3 包",
+    );
+    await page.getByRole("button", { name: "居家盘点", exact: true }).click();
+    await page.getByRole("button", { name: /冷冻猪肉块.*缺 3 包/ }).click();
+    await page.getByLabel("全家目标", { exact: true }).fill("0");
+    await page.getByRole("button", { name: "保存物资" }).click();
+    const removeCustom = async () => {
+      page.once("dialog", (dialog) => dialog.accept());
+      await page.getByRole("button", { name: "删除物资" }).click();
+      assert.equal(await page.locator(".stock-name").filter({ hasText: "冷冻猪肉" }).count(), 0);
+    };
+    await page.getByRole("button", { name: /冷冻猪肉.*计划外/ }).click();
+    await removeCustom();
+    await openBackup();
+    const importFile = page.locator("input[type=file]");
+    await importFile.setInputFiles({
+      name: "bad.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{}"),
+    });
+    await page.getByText("无法识别备份，原库存已保留。").waitFor();
+    await importFile.setInputFiles(await customFile.path());
+    await page.getByRole("button", { name: "取消", exact: true }).click();
+    assert.equal(await page.locator(".stock-name").filter({ hasText: "冷冻猪肉" }).count(), 0);
+    await importFile.setInputFiles(await customFile.path());
+    await page.getByRole("button", { name: "确认覆盖并恢复" }).click();
+    await page.getByText("已恢复备份").waitFor();
+    await page.reload();
+    await page.getByRole("button", { name: /冷冻猪肉.*缺 3 包/ }).click();
+    await removeCustom();
+    await openBackup();
     const [file] = await Promise.all([
       page.waitForEvent("download"),
-      page.getByText("下载备份").click(),
+      page.getByRole("button", { name: "下载备份", exact: true }).click(),
     ]);
-    await page.getByLabel("加入首周鲜食").uncheck();
-    page.once("dialog", (dialog) => dialog.accept());
     const legacy = JSON.parse(await readFile(await file.path(), "utf8"));
+    legacy.p.fresh = false;
     legacy.stock.rain = 2;
     legacy.stock.otc = 1;
+    legacy.stock["retired-item"] = 3;
     await page.locator("input[type=file]").setInputFiles({
       name: "legacy.json",
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(legacy)),
     });
+    await page.getByRole("button", { name: "确认覆盖并恢复" }).click();
     await page.getByText("已恢复备份").waitFor();
-    assert(await page.getByLabel("加入首周鲜食").isChecked());
+    await page.locator(".stock-name").filter({ hasText: "卷心菜" }).waitFor();
+    const stocked = await page.locator(".stock-views button").nth(1).locator("b").innerText();
+    assert.equal(stocked, "0");
+    await page
+      .locator(".stock-backup")
+      .getByText(/ · 0 项有库存$/)
+      .waitFor();
+    await page.getByRole("button", { name: "关闭数据面板" }).click();
     await page.getByRole("button", { name: /换洗衣物与雨具.*缺 1/ }).waitFor();
     assert.equal(await page.getByText("折叠雨伞").count(), 0);
+    await openBackup();
     const [restored] = await Promise.all([
       page.waitForEvent("download"),
-      page.getByText("下载备份").click(),
+      page.getByRole("button", { name: "下载备份", exact: true }).click(),
     ]);
     assert.equal(JSON.parse(await readFile(await restored.path(), "utf8")).stock.rain, 2);
+    await page.keyboard.press("Escape");
     const click = (name) => page.getByRole("button", { name, exact: true }).first().click();
     await click("生存指南");
     await page
@@ -389,9 +483,11 @@ try {
     await page.getByLabel("全麦意面份数").waitFor();
     await click("综合");
     await click("居家盘点");
-    await page.getByRole("button", { name: /即食压缩饼干.*缺 39 包/ }).click();
-    await page.getByLabel("库存", { exact: true }).fill("17");
-    await page.getByLabel("库存", { exact: true }).press("Enter");
+    const crackers = page.getByLabel("即食压缩饼干库存", { exact: true });
+    await crackers.fill("17");
+    await crackers.press("Enter");
+    await page.getByRole("button", { name: /即食压缩饼干.*缺 22 包/ }).click();
+    assert.equal(await page.getByLabel("库存", { exact: true }).inputValue(), "17");
     await page.keyboard.press("Escape");
     await click("生存指南");
     await page.locator(".guide .stats").getByText("4 桶", { exact: true }).waitFor();
@@ -417,19 +513,20 @@ try {
       5,
     );
     await click("居家盘点");
+    await openBackup();
     const [original] = await Promise.all([
       page.waitForEvent("download"),
-      page.getByText("下载异常原存档").click(),
+      page.getByRole("button", { name: "下载异常原存档", exact: true }).click(),
     ]);
     assert.equal(
       await readFile(await original.path(), "utf8"),
       '{"p":{"days":-1},"stock":{"rice":5}}',
     );
-    page.once("dialog", (dialog) => dialog.accept());
     await page.locator("input[type=file]").setInputFiles(await file.path());
+    await page.getByRole("button", { name: "确认覆盖并恢复" }).click();
     await page.getByText("已恢复备份").waitFor();
     await page.reload();
-    await page.getByLabel("加入首周鲜食").waitFor();
+    await page.getByLabel("搜索库存").waitFor();
     assert.equal(await page.locator(".bar small").count(), 0);
 
     // 目录变更后的旧库存键必须仍可读取，并在后续保存中保留。
@@ -479,11 +576,13 @@ try {
     await stale.getByText("其他页面已更新，暂停保存").waitFor();
     await stale.getByRole("button", { name: "居家盘点", exact: true }).first().click();
     await stale.getByText(/请先下载本页备份/).waitFor();
+    await stale.locator(".data-toggle").click();
     const [draft] = await Promise.all([
       stale.waitForEvent("download"),
-      stale.getByText("下载备份").click(),
+      stale.getByRole("button", { name: "下载备份", exact: true }).click(),
     ]);
     assert.equal(JSON.parse(await readFile(await draft.path(), "utf8")).p.people, 2);
+    await stale.keyboard.press("Escape");
     await stale.getByRole("button", { name: "采购清单", exact: true }).first().click();
     await stale.getByLabel("真空包装大米备齐").waitFor();
     await stale.reload();
@@ -555,7 +654,7 @@ try {
       };
     });
     await readOnly.goto(server.resolvedUrls.local[0] + "#home");
-    readOnly.once("dialog", (dialog) => dialog.accept());
+    await readOnly.locator(".data-toggle").click();
     await readOnly.locator("input[type=file]").setInputFiles({
       name: "backup.json",
       mimeType: "application/json",
@@ -567,6 +666,7 @@ try {
         }),
       ),
     });
+    await readOnly.getByRole("button", { name: "确认覆盖并恢复" }).click();
     await readOnly.getByText("已恢复到当前页面，但保存失败").waitFor();
     await readOnly.close();
 

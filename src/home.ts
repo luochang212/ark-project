@@ -3,7 +3,7 @@ const each = (p: Plan) => p.people;
 const shared = () => 1;
 const standard = (p: Plan) => (p.level >= 1 ? p.people : 0);
 const comfort = (p: Plan) => (p.level === 2 ? p.people : 0);
-const firstWeek = (p: Plan) => (p.fresh ? p.people * Math.min(7, p.days) : 0);
+const firstWeek = (p: Plan) => p.people * Math.min(7, p.days);
 function supply(
   id: string,
   name: string,
@@ -172,7 +172,7 @@ export const home = [
     (p) => firstWeek(p) * 0.2,
     "首周按每人每天约 100 g 选购，按实际储存条件减量。",
     "首周鲜食",
-    true,
+    false,
   ),
   supply(
     "carrot",
@@ -182,7 +182,7 @@ export const home = [
     (p) => firstWeek(p) * 0.1,
     "按每人每天约 50 g，少量分批买。",
     "首周鲜食",
-    true,
+    false,
   ),
   supply(
     "apple",
@@ -192,7 +192,7 @@ export const home = [
     firstWeek,
     "按每人每天一个估算，挑选完好果实。",
     "首周鲜食",
-    true,
+    false,
   ),
 ];
 export const tasks = [

@@ -68,13 +68,36 @@ export function macroPercent(n: number[]) {
   }
   return units.map((v) => v / 10);
 }
+export function itemsFor(p: Plan): Item[] {
+  return p.custom?.length
+    ? [
+        ...catalog,
+        ...p.custom.map(({ id, name, spec, unit, target, frozen }) => ({
+          id,
+          name,
+          spec,
+          unit,
+          cat: frozen ? "冷冻食品" : "自定义",
+          qty: () => target,
+          note:
+            (frozen ? "需持续冷冻，不抵扣常规口粮。" : "") +
+            "全家共用固定目标，不随情境、人数或天数变化。可在居家盘点中点名称编辑或删除。",
+        })),
+      ]
+    : catalog;
+}
+export function stockedItems(items: Item[], stock: Record<string, number>) {
+  return items.filter((i) => stock[i.id] > 0);
+}
 export function calculate(p: Plan) {
-  const quantities = new Map(catalog.map((i) => [i.id, amount(i, p)]));
+  const items = itemsFor(p);
+  const quantities = new Map(items.map((i) => [i.id, amount(i, p)]));
   const need = (i: Item) => quantities.get(i.id) ?? 0;
   return {
     p,
     need,
-    active: catalog.filter(need),
+    items,
+    active: items.filter(need),
     water: quantities.get("water")! * bucketLiters,
     n: nutrition(p),
   };
@@ -86,11 +109,11 @@ export function ledger(plan: ReturnType<typeof calculate>, stock: Record<string,
 }
 export const groups = [
   ["全部物资"],
-  ["食品储备", "主食", "应急口粮", "蛋白质", "果蔬", "油脂调味", "零食", "首周鲜食"],
+  ["食品储备", "主食", "应急口粮", "蛋白质", "果蔬", "油脂调味", "零食", "首周鲜食", "冷冻食品"],
   ["饮用水", "饮水"],
   ["医疗急救", "医疗"],
   ["个人卫生", "卫生"],
   ["生存装备", "装备"],
   ["精神生活", "精神"],
-  ["居家用品", "居家"],
+  ["居家用品", "居家", "自定义"],
 ];

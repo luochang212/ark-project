@@ -17,7 +17,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import type { Item } from "./model";
-import { catalog, groups, type calculate, type ledger } from "./planner";
+import { groups, type calculate, type ledger } from "./planner";
 const icons = [LayoutGrid, Wheat, Droplets, BriefcaseMedical, Bath, Backpack, Headphones, House];
 const group = (i: Item, c: number) => !c || groups[c].includes(i.cat);
 
@@ -33,7 +33,7 @@ export function Inventory({ plan, inventory, toggle, show, adjust, go }: Props) 
   const [cat, choose] = useState(0),
     [q, search] = useState(""),
     [filter, filterBy] = useState(0);
-  const { active, need, p, water } = plan;
+  const { active, need, p, water, items: catalog } = plan;
   const { have, missing } = inventory;
   const workspace = useRef<HTMLDivElement>(null);
   const query = q.trim();

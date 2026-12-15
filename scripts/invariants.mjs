@@ -120,7 +120,7 @@ for (const mode of modes)
         [1800, 1801, 2100, 2499, 2500, 3500][j % 6],
         level,
       );
-      p.fresh = j % 2 === 0;
+
       // 综合方案低于某个情境的热量目标时，仍须满足该情境的断炊储备。
       if (mode === "combined" && j % 3 === 0) {
         p.targets = { war: 3500, heat: 3200 };
@@ -166,7 +166,7 @@ for (const mode of modes)
         }
       }
       if (p.combined || mode === "heat") assert.equal(need(items.cocoa), 0);
-      assert.equal(need(items.apple), p.fresh ? p.people * Math.min(7, days) : 0);
+      assert.equal(need(items.apple), p.people * Math.min(7, days));
       const sum = [0, 0, 0, 0, 0],
         grams = {};
       const schedule = calendar(p);

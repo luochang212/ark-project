@@ -15,7 +15,6 @@ import { createRoot } from "react-dom/client";
 import { Printer, Ellipsis, Download, X } from "lucide-react";
 import {
   defaultDays,
-  catalog,
   scenes,
   names,
   levels,
@@ -28,7 +27,7 @@ import {
   macroPercent,
   ledger,
 } from "./planner";
-import { medicineIds, type Plan, type Item } from "./model";
+import { medicineIds, type CustomItem, type Plan, type Item } from "./model";
 import { foodNotes } from "./food";
 import { Guide, EmergencyCard } from "./Guide";
 import "./style.css";
@@ -124,6 +123,35 @@ function App() {
   const percentages = macroPercent(n);
   const inventory = useMemo(() => ledger(plan, stock), [plan, stock]);
   const { have, missing } = inventory;
+  function updateStock(entry: Item, quantity: number) {
+    marks.current.delete(entry.id);
+    save((previous) => ({ ...previous, [entry.id]: quantity }));
+  }
+  function saveCustom(entry: CustomItem, quantity: number | null) {
+    const custom = [...(p.custom ?? [])];
+    const index = custom.findIndex((i) => i.id === entry.id);
+    const previousItem = custom[index];
+    if (
+      quantity === null ||
+      quantity !== (stock[entry.id] ?? 0) ||
+      previousItem?.unit !== entry.unit ||
+      previousItem.spec !== entry.spec ||
+      previousItem.target !== entry.target
+    )
+      marks.current.delete(entry.id);
+    if (quantity === null) {
+      if (index < 0) return;
+      custom.splice(index, 1);
+    } else if (index < 0) custom.push(entry);
+    else custom[index] = entry;
+    set({ ...p, custom });
+    save((previous) => {
+      const next = { ...previous };
+      if (quantity === null) delete next[entry.id];
+      else next[entry.id] = quantity;
+      return next;
+    });
+  }
   function download() {
     const lines = [
       [
@@ -374,14 +402,15 @@ function App() {
           </>
         ) : tab === 3 ? (
           <HomePage
-            p={p}
-            stock={stock}
+            plan={plan}
+            inventory={inventory}
+            updateStock={updateStock}
             show={show}
             conflict={saveStatus === "conflict"}
             blocked={blocked}
             denied={!!saved.denied}
             original={blocked ? saved.raw : null}
-            setFresh={(fresh) => set({ ...p, fresh })}
+            saveCustom={saveCustom}
             restore={(data) => {
               block(false);
               setDay(1);
@@ -415,7 +444,7 @@ function App() {
               <X />
             </button>
             <div className="item-code">
-              ITEM &nbsp; / &nbsp; {String(catalog.indexOf(item) + 1).padStart(3, "0")}
+              ITEM &nbsp; / &nbsp; {String(plan.items.indexOf(item) + 1).padStart(3, "0")}
             </div>
             <h2 id="item-name">{item.name}</h2>
             {item.cat} · {item.spec}
@@ -465,10 +494,7 @@ function App() {
                 min={0}
                 max={9999999}
                 label="库存"
-                on={(v) => {
-                  marks.current.delete(item.id);
-                  save({ ...stock, [item.id]: v });
-                }}
+                on={(v) => updateStock(item, v)}
               />
             </label>
             <FoodDetail
