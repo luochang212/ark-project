@@ -278,13 +278,37 @@ try {
     const click = (name) => page.getByRole("button", { name, exact: true }).first().click();
     await click("生存指南");
     await page
-      .locator(".guide .emergency-card")
+      .locator("#chapter-0 h2")
       .getByText(/中国大陆 120/)
       .first()
       .waitFor();
     await page.emulateMedia({ media: "print" });
     assert(await page.locator(".paper .emergency-card").isVisible());
     await page.emulateMedia({ media: "screen" });
+    const columns = () =>
+      page
+        .locator("#chapter-0 dd:first-of-type, #chapter-1 dd:first-of-type")
+        .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().left));
+    const guideNav = page.getByRole("navigation", { name: "指南目录", includeHidden: true });
+    assert(await guideNav.isHidden());
+    async function checkAlignment(width) {
+      await page.setViewportSize({ width, height: 844 });
+      const positions = await columns();
+      assert.equal(positions.length, 2);
+      assert.equal(positions[0], positions[1]);
+    }
+    await checkAlignment(1280);
+    await checkAlignment(390);
+    assert.equal(await guideNav.getByRole("button").count(), 5);
+    await page.getByRole("button", { name: /05.*家庭药箱/ }).click();
+    const navBottom = await guideNav.evaluate((el) => el.getBoundingClientRect().bottom);
+    assert(
+      await page.locator("#chapter-4 h2").evaluate((el, boundary) => {
+        const { top, bottom } = el.getBoundingClientRect();
+        return top >= boundary && bottom <= innerHeight;
+      }, navBottom),
+    );
+    await page.setViewportSize({ width: 1280, height: 720 });
     const allergy = page.getByRole("button", { name: /抗过敏药.*目标/ });
     await allergy.click();
     await page.getByText(/旧清单登记了/).waitFor();
@@ -368,8 +392,7 @@ try {
     await page.getByLabel("库存", { exact: true }).press("Enter");
     await page.keyboard.press("Escape");
     await click("生存指南");
-    await page.getByRole("button", { name: /即食压缩饼干.*需 17 包.*库存足够/ }).waitFor();
-    await page.getByRole("button", { name: /包装饮用水.*需 4 桶/ }).waitFor();
+    await page.locator(".guide .stats").getByText("4 桶", { exact: true }).waitFor();
     await click("每日餐单");
     await page.getByRole("button", { name: /即食压缩饼干.*39 包.*已有 17 包/ }).waitFor();
     await click("采购清单");

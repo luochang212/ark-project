@@ -1,0 +1,101 @@
+.guide nav {
+  position: sticky;
+  display: none;
+  background: var(--paper);
+  border-top: 2px solid var(--ink);
+  z-index: 3;
+}
+.guide nav button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 13px 14px;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.guide nav button:hover,
+.guide nav button:focus-visible {
+  background: var(--muted);
+  box-shadow: inset 4px 0 var(--signal);
+}
+.guide nav small,
+.chapter h2 small {
+  font: 700 13px var(--mono);
+}
+.chapter {
+  scroll-margin-top: 12px;
+  margin-bottom: 16px;
+}
+.chapter > h2 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0 0 16px;
+}
+.chapter h2 small {
+  background: var(--signal);
+  color: var(--carbon);
+  padding: 4px 8px;
+}
+.guide .chapter p,
+.chapter dd {
+  line-height: 1.8;
+  font-size: 14px;
+}
+.chapter dl {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  margin: 0;
+}
+.chapter dt,
+.chapter dd {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+  margin: 0;
+}
+.chapter dt {
+  font-weight: 650;
+  line-height: 1.8;
+}
+.chapter .detail span {
+  font-size: 13px;
+  color: var(--gray);
+}
+.chapter .detail:hover {
+  box-shadow: inset -3px 0 var(--signal);
+}
+@media (max-width: 960px) {
+  .guide nav {
+    top: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin-bottom: 12px;
+    box-shadow: 0 4px 8px #0001;
+  }
+
+  .guide nav button {
+    justify-content: center;
+    gap: 5px;
+    padding: 10px 0;
+    font-size: 13px;
+  }
+  .chapter {
+    scroll-margin-top: 94px;
+  }
+}
+@media (max-width: 620px) {
+  .chapter dl {
+    display: block;
+  }
+  .chapter dt {
+    padding-bottom: 0;
+  }
+  .chapter dd {
+    padding-top: 2px;
+    border: 0;
+  }
+  .guide nav small {
+    font-size: 10px;
+  }
+}

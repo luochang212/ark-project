@@ -29,23 +29,9 @@ import {
   ledger,
 } from "./planner";
 import { medicineIds, type Plan, type Item } from "./model";
-import { foodNotes, foodSources } from "./food";
-import { bucketLiters, emergencySteps, personalMedicine, gearNotes, gearSources } from "./gear";
+import { foodNotes } from "./food";
+import { Guide, EmergencyCard } from "./Guide";
 import "./style.css";
-
-function EmergencyCard() {
-  return (
-    <section className="emergency-card">
-      <h3>急救速查 · 中国大陆 120</h3>
-      {emergencySteps.map(([title, text]) => (
-        <p key={title}>
-          <strong>{title}　</strong>
-          {text}
-        </p>
-      ))}
-    </section>
-  );
-}
 
 function App() {
   const [p, set] = useState<Plan>(
@@ -133,7 +119,7 @@ function App() {
   const s = scenes.indexOf(p.scene),
     sceneName = p.combined ? "综合" : names[s],
     plan = useMemo(() => calculate(p), [p]);
-  const { active, need, n, water } = plan;
+  const { active, need, n } = plan;
   const medicineId = medicineIds.find((id) => id === item?.id);
   const percentages = macroPercent(n);
   const inventory = useMemo(() => ledger(plan, stock), [plan, stock]);
@@ -412,158 +398,7 @@ function App() {
             }}
           />
         ) : (
-          <section className="article guide">
-            <h2>{sceneName} · 出发前核对</h2>
-            <EmergencyCard />
-            <p>
-              先确认道路开放、目的地安全和官方避险指令。若要求就地避险或出行危险，暂停采购。联系家人约定会合点和报平安时间，备好证件、现金、处方与纸质地图。
-            </p>
-            <p>
-              若全靠包装水，全期水重约 {water}{" "}
-              千克，未含容器及生活用水。查车主手册的额定载荷，扣除乘员与行李后分批运输，固定重物。先运急需药物、即食食品、饮水和本情境关键装备。提前落实老家可靠水源、储水、卫生设施、烹饪能源和配送，缺一项都可能缩短可支撑时间。
-            </p>
-            <h3>分批备水 · 按 {bucketLiters} L 整桶折算</h3>
-            <div className="stats">
-              {[...new Set([Math.min(3, p.days), Math.min(14, p.days), p.days])].map((d) => {
-                const buckets = amount(
-                  catalog.find((i) => i.id === "water")!,
-                  { ...p, days: d },
-                );
-                return (
-                  <div key={d}>
-                    累计 {d} 天<h2>{buckets} 桶</h2>扣除已有还差{" "}
-                    {Math.max(0, buckets - (stock.water || 0))} 桶
-                  </div>
-                );
-              })}
-            </div>
-            <p>
-              每人每天按 {p.combined || s === 1 ? 6 : 4} L
-              预算饮用、烹饪和刷牙用水，并非建议喝水量。上表各阶段不叠加。连同洗涤、如厕等生活用水，按每人每日
-              15 L 起算，全期至少 {15 * p.days * p.people} L。高温或特殊需求应再评估。
-            </p>
-            <div className="split">
-              <div>
-                <h3>首车核对 · 前 {Math.min(3, p.days)} 天</h3>
-                <p>
-                  从全期储备中分出，数量不叠加。缺口按已登记库存计算，装车前核对实物位置和载重。携带罐头时记得带上餐具套装中的手动开罐器。
-                </p>
-                {active
-                  .filter((i) =>
-                    [
-                      "crackers",
-                      "water",
-                      "bag",
-                      "map",
-                      "power",
-                      "battery",
-                      "signal",
-                      "carry",
-                      "clothes",
-                      "med-plan",
-                      "ors",
-                      "docs",
-                      "aid",
-                      "radio",
-                      "lamp",
-                      "mask",
-                      "bottle",
-                      "layers",
-                      "shade",
-                      "isolation",
-                      "evac",
-                    ].includes(i.id),
-                  )
-                  .map((i) => {
-                    const required = amount(i, { ...p, days: Math.min(3, p.days) });
-                    const gap = Math.max(0, required - have(i));
-                    return (
-                      <button key={i.id} className="detail" onClick={() => show(i)}>
-                        {i.name}
-                        <span>
-                          需 {required} {i.unit} · {gap ? "缺 " + gap + " " + i.unit : "库存足够"} ›
-                        </span>
-                      </button>
-                    );
-                  })}
-              </div>
-              <div>
-                <h3>{sceneName}应对要点</h3>
-                {(p.combined ? scenes : [p.scene]).map((scene) => (
-                  <div key={scene}>
-                    {p.combined && <h4>{names[scenes.indexOf(scene)]}</h4>}
-                    {gearNotes[scene].map((t) => (
-                      <p key={t}>{t}</p>
-                    ))}
-                  </div>
-                ))}
-                <h3>库存与轮换</h3>
-                <p>
-                  抵达后按保质期先到先用，记录开封日，每月检查受潮、虫害、包装与电池。清单勾选表示已备齐，本次勾选可撤回，手动登记或重载后的库存请在详情中修改。点物资名可登记部分库存并比较全部情境。消耗品用量为估算，设备和保障方案按实际能力核实，已有物资无需重复购买。库存跨情境共享，仅保存在当前浏览器，定期在居家盘点页备份方案与库存。
-                </p>
-              </div>
-            </div>
-            <h3>成人家庭药箱 · 先核对个人处方</h3>
-            {personalMedicine.map((text) => (
-              <p key={text}>{text}</p>
-            ))}
-            <h3>常见症状 · 按需备药</h3>
-            <p>
-              以下盒数仅作起点，不代表全期用量。按家庭人数、实际包装、既往用量和补给间隔调整。点药名修改全家目标，设为
-              0 即从采购清单移除，已有库存保留。
-            </p>
-            <p>
-              按说明书用药，保留原包装并检查有效期。孕哺期、有慢病或正在服药，先请医生或药师核对禁忌与相互作用。
-            </p>
-            {medicineIds.map((id) => {
-              const i = catalog.find((entry) => entry.id === id)!;
-              return (
-                <div key={id}>
-                  <button className="detail" onClick={() => show(i)}>
-                    {i.name}
-                    <span>
-                      目标 {need(i)} 盒 · 已有 {have(i)} 盒 ›
-                    </span>
-                  </button>
-                  <p>{i.note}</p>
-                </div>
-              );
-            })}
-            <p>
-              <strong>小伤口与皮肤感染　</strong>
-              {catalog.find((i) => i.id === "dressings")!.note}
-            </p>
-            <details className="sources">
-              <summary>为什么这样选药？</summary>
-              <p>
-                中国成人入户调查中，18–65 岁人群一年内原发性头痛患病率为
-                23.8%。普通感冒也可出现发热和疼痛，优先核对一种单方药。高温暴露后意识异常应立即呼救并降温，不能等退热药起效。
-              </p>
-              <p>
-                中国社区调查中，25–44 岁人群急性胃肠炎约每人每年 0.30 次，45–64 岁约 0.23
-                次。断水时补液和安全水尤其重要。2018–2019 年中国成人过敏性鼻炎症状患病率为
-                8.1%，是否备药更取决于个人病史和季节。
-              </p>
-              <p>
-                这些调查的年龄和观察期不同，不能直接推算个人在灾害中的发病概率或用药盒数。下方研究依据列出原始资料。
-              </p>
-            </details>
-            <details className="sources">
-              <summary>研究依据 · 联网访问</summary>
-              {[
-                [
-                  "联合国 · 应急营养需求",
-                  "https://emergency.unhcr.org/sites/default/files/2024-01/Food%20and%20nutrition%20needs%20in%20emergencies%202004.pdf",
-                ],
-                ...foodSources,
-                ...gearSources,
-              ].map(([t, url], j) => (
-                <a key={j} href={url} target="_blank" rel="noreferrer">
-                  {t} ↗
-                </a>
-              ))}
-            </details>
-          </section>
+          <Guide p={p} plan={plan} have={have} show={show} />
         )}
       </main>
       <dialog
