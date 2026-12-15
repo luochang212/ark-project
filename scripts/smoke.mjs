@@ -366,9 +366,11 @@ try {
     const mealItems = page.locator(".dish .ingredients button");
     assert.equal(await mealItems.filter({ hasText: "真空包装大米" }).count(), 0);
     assert((await mealItems.filter({ hasText: "小米" }).count()) > 0);
-    const weekStaples = await page.locator(".week small").allTextContents();
-    assert(weekStaples.includes("小米"));
-    assert(weekStaples.every((label) => !label.includes("真空包装大米")));
+    const dates = await page.locator(".week button").allTextContents();
+    assert.deepEqual(
+      dates.map((text) => text.replaceAll(" ", "")),
+      ["第176天", "第177天", "第178天", "第179天", "第180天"],
+    );
     await click("按已有推演");
     assert((await page.locator(".deficit").count()) > 0);
     await click("全家");

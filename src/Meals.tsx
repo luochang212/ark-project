@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, ArrowRight, ChevronUp } from "lucide-react";
 import type { Item, Plan } from "./model";
 import { crackers, reserveDays } from "./food";
 import { amount, catalog } from "./planner";
-import { calendar, family, meals, nutrients, type Ingredient } from "./menu";
+import { calendar, meals, nutrients, type Ingredient } from "./menu";
 import { macros, references, foodCode, gramsFor, familyOf } from "./ration";
 import { nutrientRefs, nutrientSource } from "./nutrients";
 import "./meals.css";
@@ -287,16 +287,11 @@ export function Meals({
         )}
         <p>按每餐列出的食材和用量自由搭配。点击食材可查看处理提示。</p>
         <div className="week">
-          {days.slice(week, week + 7).map((parts, j) => {
+          {days.slice(week, week + 7).map((_, j) => {
             const index = week + j + 1;
-            const staples = meals(parts, index)[1]
-              .ingredients.filter(({ item }) => ["rice", "pasta"].includes(family(item)))
-              .map(({ item }) => item.name)
-              .join("、");
             return (
               <button
                 aria-label={"第" + index + "天"}
-                aria-description={"午餐主食：" + staples}
                 key={index}
                 aria-pressed={index === d}
                 onClick={() => viewDay(index)}
@@ -306,7 +301,6 @@ export function Meals({
                   {index}
                   <span className="dayword"> 天</span>
                 </span>
-                <small title={"午餐主食：" + staples}>{staples}</small>
               </button>
             );
           })}

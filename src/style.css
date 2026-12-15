@@ -974,8 +974,7 @@ article h3 {
 .mix .mix-action:hover {
   background: var(--ef-action-pressed);
 }
-.week button[aria-pressed="true"],
-.week button[aria-pressed="true"] small {
+.week button[aria-pressed="true"] {
   background: var(--signal);
   color: var(--carbon);
 }
@@ -990,16 +989,6 @@ article h3 {
 }
 .nut-grid b {
   font-family: var(--mono);
-}
-.meal-panel .week {
-  min-height: 55px;
-}
-.meal-panel .week button {
-  flex: 0 0 130px;
-}
-.meal-panel .week small {
-  display: block;
-  min-width: 0;
 }
 .ledger .current,
 .dish button.current {
@@ -1340,12 +1329,6 @@ article .current {
   }
   .stats h2 {
     font-size: 18px;
-  }
-  .meal-panel .week small {
-    display: none;
-  }
-  .meal-panel .week {
-    min-height: 35px;
   }
   .meal-panel .week button {
     padding: 7px 0;
