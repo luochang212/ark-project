@@ -66,7 +66,11 @@ try {
       await page.keyboard.press("Escape");
       const mark = page.locator(".line input").first();
       await mark.check();
+      const inventoryTab = page.getByRole("button", { name: "采购清单", exact: true });
+      const corner = await inventoryTab.evaluate((el) => getComputedStyle(el).clipPath);
+      assert.notEqual(corner, "none");
       await page.getByRole("button", { name: "居家盘点", exact: true }).click();
+      assert.equal(await inventoryTab.evaluate((el) => getComputedStyle(el).clipPath), corner);
       await page.getByLabel("加入首周鲜食").check();
       await page.getByRole("button", { name: "采购清单", exact: true }).click();
       await mark.uncheck();
@@ -130,6 +134,13 @@ try {
   });
   phone.setDefaultTimeout(8000);
   await phone.goto(new URL("../dist/index.html", import.meta.url).href);
+  const themeButton = phone.getByRole("button", { name: /^切换[亮暗]色$/ });
+  assert.equal(await themeButton.count(), 1);
+  await themeButton.tap();
+  assert.equal(await phone.locator("html").getAttribute("data-theme"), "dark");
+  await phone.reload();
+  await phone.getByRole("button", { name: "切换亮色" }).tap();
+  assert.equal(await phone.locator("html").getAttribute("data-theme"), "light");
   const categories = phone.locator("aside section").first();
   assert(await categories.evaluate((el) => el.scrollWidth <= el.clientWidth));
   assert(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

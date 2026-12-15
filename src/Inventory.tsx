@@ -74,7 +74,7 @@ export function Inventory({ plan, inventory, toggle, show, adjust, go }: Props) 
         <section className="summary">
           <Viewfinder size="sm" className="cargo" data-theme="dark">
             <img src={cargo} alt="" />
-            <span>SUPPLY</span>
+            <span className="cargo-label">SUPPLY</span>
           </Viewfinder>
           <dl>
             <div>

@@ -15,9 +15,9 @@
 <path stroke="none" fill="#fffa00" d="M65 20l12-5v8l-12 5Z"/>
 </g></defs>
 <rect width="240" height="106" fill="url(#grid)"/>
-<path stroke="#858585" stroke-width=".7" d="M0 71l95-40 144 59M55 102l145-60M48 55h-8m4-4v8m169-36h-8m4-4v8"/>
+<path stroke="#858585" stroke-width=".7" d="M0 71l95-40 132 54M55 102l145-60M48 55h-8m4-4v8m169-36h-8m4-4v8"/>
 <use href="#box" transform="translate(57 45) scale(.86)"/>
 <use href="#box" transform="translate(137 52) scale(.76)"/>
 <use href="#box" transform="translate(65 24) scale(.72)"/>
-<path d="M6 92h38v6H6z" fill="url(#tape)"/>
+<path d="M20 90h38v6H20z" fill="url(#tape)"/>
 </svg>

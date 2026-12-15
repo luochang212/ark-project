@@ -19,23 +19,20 @@
   min-width: 132px;
 }
 .mix .mix-tabs {
-  margin: 12px 0 0;
-  gap: 0 13px;
+  gap: 0;
 }
 .mix-tabs button {
   padding: 7px 0;
   border-bottom: 2px solid transparent;
   font-size: 13px;
-  gap: 4px;
+  gap: 3px;
 }
 .mix-tabs button[aria-pressed="true"] {
   border-color: var(--ef-ink);
   font-weight: 650;
   color: var(--ef-ink);
 }
-.mix-tabs .mix-lock {
-  margin-left: auto;
-}
+.mix-controls > button svg.lucide,
 .mix-tabs svg.lucide {
   height: 14px;
   width: 14px;
@@ -160,9 +157,6 @@
   .mix {
     font-size: 13px;
     padding: 10px;
-  }
-  .mix .mix-tabs {
-    gap: 0 10px;
   }
   .mix-line {
     grid-template-columns: minmax(0, 1fr) 41px 49px 31px 30px;

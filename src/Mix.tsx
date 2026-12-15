@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LockKeyhole, LockKeyholeOpen } from "lucide-react";
+import { LockKeyhole, LockKeyholeOpen, RotateCcw } from "lucide-react";
 import type { Plan, Item } from "./model";
 import { amount, catalog, nutrition } from "./planner";
 import { families, familyOf, shares } from "./ration";
@@ -225,41 +225,26 @@ export function Mix({ show, p, set, stock, base, choose }: Props) {
     : [];
   return (
     <section className="mix" id="mix">
-      <div className="mix-bar">
-        <h3>食材替换与配比</h3>
-        <small>按热量分配，更新全部情境与餐单</small>
-        <button
-          className="btn"
-          onClick={() => {
-            change(
-              replaceWeights(
-                { ...p, excluded: excluded.filter((id) => !ids.includes(id)) },
-                base,
-                {},
-              ),
-            );
-          }}
-        >
-          恢复本组
-        </button>
-      </div>
-      <div className="mix-bar mix-tabs">
-        {bases.map((key) => (
-          <button
-            key={key}
-            aria-pressed={key === base}
-            onClick={() => {
-              choose(key);
-              report("");
-            }}
-          >
-            {labels[key] ?? get(key).name}
-            <LockKeyhole
-              size={14}
-              style={{ visibility: p.locks?.includes(key) ? "visible" : "hidden" }}
-            />
-          </button>
-        ))}
+      <div className="mix-controls">
+        <div className="mix-bar mix-title">
+          <h3>食材替换与配比</h3>
+          <small>按热量分配，更新全部情境与餐单</small>
+        </div>
+        <div className="mix-bar mix-tabs">
+          {bases.map((key) => (
+            <button
+              key={key}
+              aria-pressed={key === base}
+              onClick={() => {
+                choose(key);
+                report("");
+              }}
+            >
+              {labels[key] ?? get(key).name}
+              {p.locks?.includes(key) && <LockKeyhole size={14} aria-label="已锁定" />}
+            </button>
+          ))}
+        </div>
         <button
           className="mix-lock"
           aria-pressed={locked}
@@ -272,6 +257,21 @@ export function Mix({ show, p, set, stock, base, choose }: Props) {
         >
           {locked ? <LockKeyhole /> : <LockKeyholeOpen />}
           {locked ? "已锁定本组" : "锁定本组"}
+        </button>
+        <button
+          className="btn mix-reset"
+          onClick={() => {
+            change(
+              replaceWeights(
+                { ...p, excluded: excluded.filter((id) => !ids.includes(id)) },
+                base,
+                {},
+              ),
+            );
+          }}
+        >
+          <RotateCcw />
+          恢复本组
         </button>
       </div>
       <div className="mix-grid" key={base}>
