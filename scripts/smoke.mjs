@@ -113,6 +113,29 @@ try {
       await page.getByRole("option", { name: "待购" }).click();
       assert.equal(await page.locator(".line input:checked").count(), 0);
       await page.getByRole("button", { name: "每日餐单", exact: true }).click();
+      const dinner = page.locator(".dish").filter({ hasText: "晚餐" });
+      const trigger = dinner.getByRole("button", { name: "本餐营养" });
+      const nutrition = dinner.getByRole("group", { name: "晚餐营养" });
+      await dinner.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      const mealLayout = () =>
+        page
+          .locator(".dish, .dish-trigger, .dish-list + .meal-panel")
+          .evaluateAll((nodes) => nodes.map((el) => el.getBoundingClientRect().toJSON()));
+      const before = await mealLayout();
+      await trigger.hover();
+      assert.deepEqual(await mealLayout(), before);
+      await trigger.click();
+      await nutrition.waitFor();
+      assert.equal(await nutrition.locator("dd").count(), 4);
+      assert.deepEqual(await mealLayout(), before);
+      const panel = await nutrition.boundingBox();
+      assert(panel.y + panel.height <= (await trigger.boundingBox()).y);
+      await page.keyboard.press("Escape");
+      await nutrition.waitFor({ state: "hidden" });
+      assert.deepEqual(await mealLayout(), before);
+      await trigger.click();
+      await dinner.locator("h3").click();
+      await nutrition.waitFor({ state: "hidden" });
       const week = page.getByRole("combobox", { name: "选择周次" });
       await week.click();
       await page.getByRole("option", { name: "第 2 周", exact: true }).click();

@@ -137,7 +137,7 @@
 .dish button b {
   white-space: nowrap;
 }
-.dish button:hover,
+.dish .ingredients button:hover,
 .week button:hover:not([aria-pressed="true"]) {
   background: var(--ef-surface-muted);
 }

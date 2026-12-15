@@ -1,6 +1,6 @@
 import { Dropdown } from "./Dropdown";
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, ArrowRight, ChevronUp } from "lucide-react";
 import type { Item, Plan } from "./model";
 import { crackers, reserveDays } from "./food";
 import { amount, catalog } from "./planner";
@@ -328,15 +328,27 @@ export function Meals({
               ))}
             </div>
             <p>{dish.method}</p>
-            <details className="trace">
-              <summary>本餐营养</summary>
-              <p>
+            <button className="dish-trigger" popoverTarget={`nutrition-${j}`}>
+              本餐营养 <ChevronUp aria-hidden="true" />
+            </button>
+            <div
+              className="dish-nutrition"
+              id={`nutrition-${j}`}
+              popover="auto"
+              role="group"
+              aria-label={`${slots[j]}营养`}
+            >
+              <dl>
                 {nutrients(dish.ingredients)
                   .slice(1)
-                  .map((n, k) => macros[k + 1] + " " + num(n / multiplier) + " g")
-                  .join(" · ")}
-              </p>
-            </details>
+                  .map((n, k) => (
+                    <div key={macros[k + 1]}>
+                      <dt>{macros[k + 1]}</dt>
+                      <dd>{num(n / multiplier)} g</dd>
+                    </div>
+                  ))}
+              </dl>
+            </div>
           </section>
         ))}
       </div>

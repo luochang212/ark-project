@@ -1732,10 +1732,6 @@ article h3:before {
   padding: 4px 0;
   min-height: 29px;
 }
-.dish .trace {
-  border-top: 1px solid var(--line);
-  padding-top: 8px;
-}
 .dish-list .dish {
   height: 390px;
   overflow: auto;
@@ -1862,8 +1858,56 @@ article h3:before {
 .dish .ingredients {
   flex: 0 0 auto;
 }
-.dish .trace {
+.dish .dish-trigger {
   margin-top: auto;
+  padding: 5px 0;
+  margin-bottom: -5px;
+}
+.dish-trigger svg.lucide {
+  width: 22px;
+  height: 22px;
+  padding: 3px;
+  color: var(--gray);
+}
+.dish-trigger:is(:hover, :focus-visible, :has(+ :popover-open)) svg {
+  background: var(--signal);
+  color: var(--carbon);
+}
+.dish-trigger:has(+ :popover-open) svg {
+  transform: rotate(180deg);
+}
+.dish-nutrition {
+  width: min(280px, 90vw);
+  max-height: 80dvh;
+  padding: 10px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--signal);
+  box-shadow: 0 4px 16px #0003;
+  font-size: 13px;
+}
+@supports (position-area: top) and (width: anchor-size(width)) {
+  .dish-nutrition {
+    inset: auto;
+    position-area: top;
+    position-try-fallbacks: flip-block;
+    width: anchor-size(width);
+    margin: 4px 0;
+  }
+}
+.dish-nutrition dl {
+  margin: 0;
+  display: grid;
+  gap: 5px;
+}
+.dish-nutrition dl > div {
+  display: flex;
+  justify-content: space-between;
+}
+.dish-nutrition dd {
+  margin: 0;
+  font-weight: 600;
 }
 .dish .ingredients button {
   gap: 4px;
@@ -1871,18 +1915,8 @@ article h3:before {
 .dish .ingredients button b {
   flex: none;
 }
-.dish-list .dish:has(.trace[open]) {
-  height: auto;
-  min-height: var(--dish-height, 390px);
-}
 .meal-panel .nut-grid b {
   white-space: nowrap;
-}
-@media (max-width: 1040px) {
-  .dish-list .dish:first-child,
-  .dish-list .dish:last-child {
-    --dish-height: 300px;
-  }
 }
 @media (max-width: 650px) {
   .meal-panel .nut-grid b {
