@@ -53,7 +53,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "adr-kit": "0.38.0",
+    "adr-kit": "0.40.0",
     "oxfmt": "0.82.0",
     "oxlint": "^1.96.0",
     "tailwindcss": "^4.3.5",
